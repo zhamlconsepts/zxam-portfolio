@@ -148,16 +148,16 @@ const About = ({ t }) => {
             </div>
 
             {/* Editorial Portrait Photo with Interactive Dot Scatter */}
-            <div data-build="media" className="pt-4">
+            <div data-build="media" className="pt-4 max-w-sm mx-auto lg:mx-0">
               <InteractiveDotImage
                 src="/assets/zxam-photo-hoodie.jpg"
                 alt="Ablakimov Jamshid — Editorial Monochrome Portrait"
-                aspectClass="aspect-[3/4] w-full max-w-sm rounded-xl"
+                aspectClass="aspect-[3/4] w-full rounded-xl"
                 badgeText="PROFILE // ZXAM"
                 hoverBadgeText="DOTS // DISPERSING"
                 objectPosition="center top"
               />
-              <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] text-zinc-500 uppercase tracking-widest max-w-sm">
+              <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] text-zinc-500 uppercase tracking-widest">
                 <span>// PORTRAIT ARCHIVE</span>
                 <span className="text-[#e60000] font-bold">GULISTON • 2026</span>
               </div>

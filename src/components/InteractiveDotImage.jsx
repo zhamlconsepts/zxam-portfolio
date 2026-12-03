@@ -29,6 +29,9 @@ const InteractiveDotImage = ({
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const [isHovered, setIsHovered] = useState(false);
+  const [isTouchDevice] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
+  );
 
   useEffect(() => {
     const container = containerRef.current;
@@ -349,6 +352,7 @@ const InteractiveDotImage = ({
     ro.observe(container);
 
     const onPointerMove = (e) => {
+      if (e.pointerType === 'touch') return;
       const rect = canvas.getBoundingClientRect();
       pointer.x = e.clientX - rect.left;
       pointer.y = e.clientY - rect.top;
@@ -365,18 +369,38 @@ const InteractiveDotImage = ({
 
     const onPointerDown = (e) => {
       const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      if (e.pointerType === 'touch') {
+        setIsHovered(true);
+        pointer.x = px;
+        pointer.y = py;
+        pointer.active = true;
+      }
       shockwaves.push({
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top,
+        x: px,
+        y: py,
         start: performance.now(),
       });
       if (shockwaves.length > 4) shockwaves.shift();
       startLoop();
     };
 
+    const onPointerUpOrCancel = (e) => {
+      if (e.pointerType === 'touch') {
+        pointer.active = false;
+        pointer.prevX = -9999;
+        pointer.prevY = -9999;
+        window.setTimeout(() => setIsHovered(false), 650);
+        startLoop();
+      }
+    };
+
     container.addEventListener('pointermove', onPointerMove, { passive: true });
     container.addEventListener('pointerleave', onPointerLeave);
     container.addEventListener('pointerdown', onPointerDown);
+    container.addEventListener('pointerup', onPointerUpOrCancel);
+    container.addEventListener('pointercancel', onPointerUpOrCancel);
 
     return () => {
       destroyed = true;
@@ -385,6 +409,8 @@ const InteractiveDotImage = ({
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerleave', onPointerLeave);
       container.removeEventListener('pointerdown', onPointerDown);
+      container.removeEventListener('pointerup', onPointerUpOrCancel);
+      container.removeEventListener('pointercancel', onPointerUpOrCancel);
     };
   }, [src, objectPosition, ready]);
 
@@ -397,10 +423,10 @@ const InteractiveDotImage = ({
       }}
       onMouseLeave={() => setIsHovered(false)}
       onClick={playClickSound}
-      className={`relative overflow-hidden bg-[#08080a] border border-white/15 group-hover:border-[#e60000]/50 transition-colors duration-300 select-none pointer-events-auto cursor-crosshair ${aspectClass} ${className}`}
+      className={`relative overflow-hidden bg-[#08080a] border border-white/15 group-hover:border-[#e60000]/50 transition-colors duration-300 select-none pointer-events-auto cursor-crosshair touch-pan-y ${aspectClass} ${className}`}
       role="img"
       aria-label={alt}
-      title="Sichqonchani olib boring — nuqtalar yoyiladi, uzoqlashganda qayta yig‘iladi"
+      title={isTouchDevice ? 'Bosing — nuqtalar yoyilib qayta yig‘iladi' : 'Sichqonchani olib boring — nuqtalar yoyiladi, uzoqlashganda qayta yig‘iladi'}
     >
       <canvas
         ref={canvasRef}

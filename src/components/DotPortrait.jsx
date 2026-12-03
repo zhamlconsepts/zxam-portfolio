@@ -8,7 +8,7 @@ import InteractiveDotImage from './InteractiveDotImage';
  */
 const DotPortrait = ({ introReady = true }) => {
   return (
-    <div className="relative w-full max-w-[330px] sm:max-w-[390px] md:max-w-[420px] lg:max-w-[440px] xl:max-w-[470px] flex flex-col items-center justify-center group">
+    <div className="relative w-full max-w-[290px] sm:max-w-[390px] md:max-w-[420px] lg:max-w-[440px] xl:max-w-[470px] mx-auto flex flex-col items-center justify-center group">
       {/* Subtle Giant Red "ZXAM" Typographic Glow Above/Behind Frame */}
       <div
         className="w-full flex items-center justify-between font-mono text-[10px] tracking-[0.28em] uppercase text-[#e60000] font-bold mb-2 px-0.5 select-none pointer-events-none"

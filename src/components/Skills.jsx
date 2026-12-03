@@ -271,7 +271,7 @@ const Skills = ({ lang }) => {
               ))}
             </div>
 
-            <div data-build="media" className="lg:col-span-4">
+            <div data-build="media" className="lg:col-span-4 max-w-sm mx-auto lg:max-w-none w-full">
               <InteractiveDotImage
                 src="/assets/zxam-photo-sport.jpg"
                 alt="Resilience, Discipline & Teamwork"

@@ -78,8 +78,9 @@ function drawSelection(layer, bounds, role, kind, delay, duration) {
   frame.dataset.role = role;
   frame.dataset.kind = kind;
 
-  const pad = 5;
-  const left = Math.max(4, bounds.left + window.scrollX - pad);
+  const compact = window.innerWidth < 768;
+  const pad = compact ? 2 : 5;
+  const left = Math.max(4, Math.min(window.innerWidth - 36, bounds.left + window.scrollX - pad));
   const top = Math.max(4, bounds.top + window.scrollY - pad);
   const width = Math.min(window.innerWidth - left - 6, bounds.width + pad * 2);
   const height = bounds.height + pad * 2;
@@ -93,7 +94,7 @@ function drawSelection(layer, bounds, role, kind, delay, duration) {
   frame.style.setProperty('--frame-w', `${Math.max(40, width - 12)}px`);
   frame.style.setProperty('--frame-h', `${Math.max(20, height - 16)}px`);
 
-  if (bounds.top < 88 || bounds.right > window.innerWidth - 96) {
+  if (compact || bounds.top < 88 || bounds.right > window.innerWidth - 96) {
     frame.dataset.insetLabel = '';
   }
 
@@ -159,7 +160,7 @@ export function initScrollBuild(root) {
   swarmLayer.setAttribute('aria-hidden', 'true');
   document.body.appendChild(swarmLayer);
 
-  const pool = compact ? AGENT_POOL.slice(0, 4) : AGENT_POOL;
+  const pool = compact ? AGENT_POOL.slice(0, 6) : AGENT_POOL;
   const agents = pool.map((spec, idx) => {
     const el = document.createElement('div');
     el.className = 'swarm-cursor';
@@ -263,7 +264,7 @@ export function initScrollBuild(root) {
   const pending = new Set();
   const playing = new Map();
   const activeFrames = new Map();
-  const maxFrames = compact ? 5 : 10;
+  const maxFrames = compact ? 6 : 10;
 
   // Pick a non-busy agent of matching kind (type vs align) so agents divide work cleanly!
   const assignAgent = (kind, preferredRole, rect, delay, duration) => {
@@ -320,7 +321,7 @@ export function initScrollBuild(root) {
 
     // Type elements reveal via horizontal line-writing wipe;
     // Align elements visibly enter slightly offset & snap cleanly into exact final alignment!
-    const offsetSign = index % 2 === 0 ? -16 : 16;
+    const offsetSign = (index % 2 === 0 ? -1 : 1) * (compact ? 8 : 16);
     const keyframes = isPortrait
       ? [
           { opacity: 0, transform: 'translate3d(14px, 14px, 0) scale(0.95)', offset: 0 },

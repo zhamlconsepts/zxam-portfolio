@@ -105,16 +105,16 @@ const Experience = ({ lang, t }) => {
               </p>
 
               {/* Verified IT Live Academy Certificate Photo */}
-              <div data-build="media" className="pt-3">
+              <div data-build="media" className="pt-3 max-w-sm mx-auto lg:mx-0">
                 <InteractiveDotImage
                   src="/assets/zxam-photo-cert.jpg"
                   alt="Ablakimov Jamshid — IT Live Academy Certificate"
-                  aspectClass="aspect-square w-full max-w-sm rounded-xl"
+                  aspectClass="aspect-square w-full rounded-xl"
                   badgeText="CERTIFIED // IT LIVE"
                   hoverBadgeText="DOTS // SCATTERING"
                   objectPosition="center top"
                 />
-                <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-zinc-500 uppercase tracking-widest max-w-sm">
+                <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-zinc-500 uppercase tracking-widest">
                   <span>// SERTIFIKAT • ABLAKIMOV JAMSHID</span>
                   <span className="text-[#e60000] font-bold">VERIFIED</span>
                 </div>

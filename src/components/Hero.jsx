@@ -114,7 +114,7 @@ const Hero = ({ introReady = true, onOpenCV, t }) => {
             {/* Prominent Live Typewriter Terminal Line */}
             <div className="hero-typewriter-entry my-4 sm:my-5 w-full">
               <div className="min-h-[36px] sm:h-12 flex items-center">
-                <div className="font-mono text-sm sm:text-lg lg:text-xl xl:text-2xl text-white font-bold tracking-tight flex items-center gap-2 whitespace-nowrap overflow-hidden">
+                <div className="font-mono text-xs xs:text-sm sm:text-lg lg:text-xl xl:text-2xl text-white font-bold tracking-tight flex items-center gap-2 whitespace-nowrap overflow-hidden">
                   <span className="text-[#e60000] shrink-0">&gt;</span>
                   <span className="text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.2)]">{displayText}</span>
                   <span className="inline-block w-2 sm:w-2.5 h-4 sm:h-6 bg-[#e60000] animate-blink shrink-0" />
