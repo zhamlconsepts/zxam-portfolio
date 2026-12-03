@@ -1,4 +1,5 @@
 import React from 'react';
+import InteractiveDotImage from './InteractiveDotImage';
 
 const Experience = ({ lang, t }) => {
   return (
@@ -102,6 +103,22 @@ const Experience = ({ lang, t }) => {
               <p className="text-sm text-zinc-400 leading-relaxed font-sans">
                 {t.edu1Desc || 'Modern frontend engineering, component hierarchies, state management, and real-world team practices.'}
               </p>
+
+              {/* Verified IT Live Academy Certificate Photo */}
+              <div data-build="media" className="pt-3">
+                <InteractiveDotImage
+                  src="/assets/zxam-photo-cert.jpg"
+                  alt="Ablakimov Jamshid — IT Live Academy Certificate"
+                  aspectClass="aspect-square w-full max-w-sm rounded-xl"
+                  badgeText="CERTIFIED // IT LIVE"
+                  hoverBadgeText="DOTS // SCATTERING"
+                  objectPosition="center top"
+                />
+                <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-zinc-500 uppercase tracking-widest max-w-sm">
+                  <span>// SERTIFIKAT • ABLAKIMOV JAMSHID</span>
+                  <span className="text-[#e60000] font-bold">VERIFIED</span>
+                </div>
+              </div>
             </div>
 
             {/* Edu Item 2: Web Practikum */}

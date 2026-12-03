@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { playClickSound } from '../utils/audio';
 import ScrambleText from './ScrambleText';
+import InteractiveDotImage from './InteractiveDotImage';
 
 const Skills = ({ lang }) => {
   const [activeTab, setActiveTab] = useState('all');
@@ -253,20 +254,37 @@ const Skills = ({ lang }) => {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-14">
-            {softSkills.map((s) => (
-              <div key={s.num} className="stagger-text border-t border-white/10 pt-6 group">
-                <div className="font-mono text-xs text-[#e60000] font-bold mb-2">
-                  ( {s.num} )
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-12">
+              {softSkills.map((s) => (
+                <div key={s.num} className="stagger-text border-t border-white/10 pt-6 group">
+                  <div className="font-mono text-xs text-[#e60000] font-bold mb-2">
+                    ( {s.num} )
+                  </div>
+                  <h4 className="font-editorial text-lg sm:text-xl font-bold uppercase text-white tracking-tight group-hover:text-[#e60000] transition-colors">
+                    <ScrambleText text={s.title} variant="matrix" />
+                  </h4>
+                  <p className="mt-3 text-sm text-zinc-400 leading-relaxed font-sans">
+                    {s.desc}
+                  </p>
                 </div>
-                <h4 className="font-editorial text-lg sm:text-xl font-bold uppercase text-white tracking-tight group-hover:text-[#e60000] transition-colors">
-                  <ScrambleText text={s.title} variant="matrix" />
-                </h4>
-                <p className="mt-3 text-sm text-zinc-400 leading-relaxed font-sans">
-                  {s.desc}
-                </p>
+              ))}
+            </div>
+
+            <div data-build="media" className="lg:col-span-4">
+              <InteractiveDotImage
+                src="/assets/zxam-photo-sport.jpg"
+                alt="Resilience, Discipline & Teamwork"
+                aspectClass="aspect-[3/4] w-full rounded-xl"
+                badgeText="CULTURE // DISCIPLINE"
+                hoverBadgeText="DOTS // SCATTERING"
+                objectPosition="center center"
+              />
+              <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] text-zinc-500 uppercase tracking-widest">
+                <span>// RESILIENCE &amp; FOCUS</span>
+                <span className="text-[#e60000] font-bold">TEAM SPIRIT</span>
               </div>
-            ))}
+            </div>
           </div>
         </div>
 

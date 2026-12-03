@@ -1,93 +1,173 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import './LoadingScreen.css';
 
-const LoadingScreen = ({ onLoadingComplete }) => {
-  const [progress, setProgress] = useState(0);
-  const [isFadingOut, setIsFadingOut] = useState(false);
-  const [isDone, setIsDone] = useState(false);
+const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*';
 
-  useEffect(() => {
-    // Smooth progress simulation from 0 to 100%
-    const startTime = performance.now();
-    const duration = 1200; // 1.2s sleek loading time
+function randomChar(seed) {
+  return SCRAMBLE_CHARS[Math.floor((Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1) * SCRAMBLE_CHARS.length)];
+}
 
-    const updateProgress = (currentTime) => {
-      const elapsed = currentTime - startTime;
-      const rawProgress = Math.min(100, Math.floor((elapsed / duration) * 100));
-      
-      setProgress(rawProgress);
+export default function LoadingScreen({ onLoadingComplete }) {
+  const [phase, setPhase] = useState('playing'); // 'playing' | 'leaving' | 'done'
+  const [stage, setStage] = useState('dot'); // 'dot' | 'stem' | 'zxam' | 'morph' | 'portfolio'
+  const [chars, setChars] = useState([]);
+  const [subVisible, setSubVisible] = useState(false);
+  const doneRef = useRef(false);
 
-      if (rawProgress < 100) {
-        requestAnimationFrame(updateProgress);
-      } else {
-        setTimeout(() => {
-          setIsFadingOut(true);
-          setTimeout(() => {
-            setIsDone(true);
-            onLoadingComplete?.();
-          }, 650);
-        }, 200);
-      }
-    };
-
-    const frameId = requestAnimationFrame(updateProgress);
-
-    return () => cancelAnimationFrame(frameId);
+  const finishIntro = useCallback(() => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    setPhase('leaving');
+    onLoadingComplete();
   }, [onLoadingComplete]);
 
-  if (isDone) return null;
+  useEffect(() => {
+    if (phase === 'done') return;
+    if (phase === 'leaving') {
+      const removal = window.setTimeout(() => setPhase('done'), 420);
+      return () => window.clearTimeout(removal);
+    }
+
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motion.matches || window.location.hash) {
+      finishIntro();
+      return;
+    }
+
+    document.documentElement.classList.add('portfolio-intro-active');
+    const start = performance.now();
+    let rafId = 0;
+
+    const tick = (now) => {
+      const t = now - start;
+      const frameSeed = Math.floor(t / 38);
+
+      if (t < 220) {
+        // Stage 1a: Single luminous dot (.)
+        setStage('dot');
+      } else if (t < 560) {
+        // Stage 1b: Dot grows stem into (!) and tilts/snaps
+        setStage('stem');
+      } else if (t < 1720) {
+        // Stage 2: Random characters scramble & lock into ZXAM
+        const target = 'ZXAM';
+        const p = Math.min(1, (t - 560) / 760);
+        const locked = Math.floor(p * target.length + 0.001);
+        const nextChars = target.split('').map((ch, idx) => {
+          if (idx < locked) return { ch, locked: true, active: false };
+          return {
+            ch: randomChar(frameSeed + idx * 17 + 3),
+            locked: false,
+            active: idx === locked,
+          };
+        });
+        setStage('zxam');
+        setChars(nextChars);
+      } else if (t < 2750) {
+        // Stage 3: ZXAM scrambles & expands letter-by-letter into PORTFOLIO
+        const from = 'ZXAM     ';
+        const to = 'PORTFOLIO';
+        const elapsed = t - 1720;
+        const p = Math.min(1, elapsed / 840);
+        const locked = Math.floor(p * to.length + 0.001);
+        const visibleCount = Math.min(to.length, Math.max(4, Math.round(4 + p * 5.6)));
+        const nextChars = [];
+        for (let i = 0; i < visibleCount; i++) {
+          if (i < locked) {
+            nextChars.push({ ch: to[i], locked: true, active: false });
+          } else if (p < 0.14 && i < 4) {
+            nextChars.push({ ch: from[i], locked: false, active: i === locked });
+          } else {
+            nextChars.push({
+              ch: randomChar(frameSeed * 1.3 + i * 29),
+              locked: false,
+              active: i === locked,
+            });
+          }
+        }
+        setStage(locked >= to.length ? 'portfolio' : 'morph');
+        setChars(nextChars);
+        if (locked >= to.length - 1) setSubVisible(true);
+      } else if (t < 3300) {
+        setStage('portfolio');
+        setChars('PORTFOLIO'.split('').map((ch) => ({ ch, locked: true, active: false })));
+        setSubVisible(true);
+      } else {
+        finishIntro();
+        return;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    const keydown = (event) => {
+      if (event.key === 'Escape' || event.key === 'Enter') finishIntro();
+    };
+    const motionChanged = () => {
+      if (motion.matches) finishIntro();
+    };
+
+    window.addEventListener('keydown', keydown);
+    motion.addEventListener('change', motionChanged);
+
+    return () => {
+      document.documentElement.classList.remove('portfolio-intro-active');
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', keydown);
+      motion.removeEventListener('change', motionChanged);
+    };
+  }, [phase, finishIntro]);
+
+  if (phase === 'done') return null;
 
   return (
-    <div
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#08080a] select-none transition-all duration-700 ease-out ${
-        isFadingOut
-          ? 'opacity-0 pointer-events-none scale-105 filter blur-sm'
-          : 'opacity-100'
-      }`}
-      aria-hidden="true"
-    >
-      {/* Subtle Background Radial Aura */}
-      <div className="absolute w-72 h-72 rounded-full bg-[#e60000]/5 blur-[90px] pointer-events-none" />
+    <div className={`wordmark-intro ${phase === 'leaving' ? 'wordmark-intro--leaving' : ''}`}>
+      <span className="sr-only" role="status">ZXAM portfolio</span>
 
-      {/* Main Container */}
-      <div className="relative flex flex-col items-center">
-        {/* 3x3 Square Matrix Loader */}
-        <div className="matrix-loader-container mb-8">
-          <div className="matrix-square" id="sq1" />
-          <div className="matrix-square" id="sq2" />
-          <div className="matrix-square" id="sq3" />
-          <div className="matrix-square" id="sq4" />
-          <div className="matrix-square matrix-square-center" id="sq5" />
-          <div className="matrix-square" id="sq6" />
-          <div className="matrix-square" id="sq7" />
-          <div className="matrix-square" id="sq8" />
-          <div className="matrix-square" id="sq9" />
-        </div>
-
-        {/* Minimalist Brand Caption */}
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#e60000] animate-pulse" />
-            <span className="font-mono text-xs tracking-[0.28em] text-white/90 uppercase font-semibold">
-              ABLAKIMOV JAMSHID
-            </span>
+      <div className="wordmark-intro__stage" aria-hidden="true">
+        {(stage === 'dot' || stage === 'stem') ? (
+          <div className={`wordmark-intro__spark ${stage === 'stem' ? 'wordmark-intro__spark--stem' : ''}`}>
+            <span className="wordmark-intro__ring" />
+            <span className="wordmark-intro__stem" />
+            <span className="wordmark-intro__dot" />
           </div>
+        ) : (
+          <div className="wordmark-intro__word-wrap">
+            <div className="wordmark-intro__word" data-stage={stage}>
+              {chars.map((item, idx) => (
+                <span
+                  key={idx}
+                  className={`wordmark-intro__char ${
+                    item.locked
+                      ? 'wordmark-intro__char--locked'
+                      : item.active
+                      ? 'wordmark-intro__char--active'
+                      : 'wordmark-intro__char--scramble'
+                  }`}
+                >
+                  {item.ch}
+                </span>
+              ))}
+            </div>
 
-          {/* Micro Progress Bar */}
-          <div className="w-32 h-[2px] bg-white/10 rounded-full overflow-hidden my-1">
-            <div
-              className="h-full bg-gradient-to-r from-[#e60000] to-white transition-all duration-75 ease-out rounded-full"
-              style={{ width: `${progress}%` }}
-            />
+            <div className={`wordmark-intro__sub ${subVisible ? 'wordmark-intro__sub--visible' : ''}`}>
+              <span className="wordmark-intro__sub-dot" />
+              <span>ABLAKIMOV JAMSHID // FRONTEND ARCHITECT</span>
+            </div>
           </div>
-
-          {/* Percentage Counter */}
-          <span className="font-mono text-[11px] tracking-widest text-zinc-500 tabular-nums">
-            {progress < 10 ? `0${progress}` : progress}%
-          </span>
-        </div>
+        )}
       </div>
+
+      <button
+        type="button"
+        className="wordmark-intro__skip"
+        onClick={finishIntro}
+        disabled={phase === 'leaving'}
+      >
+        O‘tkazib yuborish <span aria-hidden="true">↵</span>
+      </button>
     </div>
   );
-};
-
-export default LoadingScreen;
+}

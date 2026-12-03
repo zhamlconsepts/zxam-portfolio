@@ -173,5 +173,33 @@
     "title": "ミラクルミュージカル Dream Sweet in Sea Major",
     "artist": "Various Artists",
     "url": "/music/%E3%83%9F%E3%83%A9%E3%82%AF%E3%83%AB%E3%83%9F%E3%83%A5%E3%83%BC%E3%82%B8%E3%82%AB%E3%83%AB_Topic_Dream_Sweet_in_Sea_Major.mp3"
+  },
+  {
+    "id": "track-26",
+    "filename": "ZXAM Sessions - Atlas of Light.mp3",
+    "title": "Atlas of Light",
+    "artist": "ZXAM Sessions",
+    "url": "/music/ZXAM%20Sessions%20-%20Atlas%20of%20Light.mp3"
+  },
+  {
+    "id": "track-27",
+    "filename": "ZXAM Sessions - Guliston After Rain.mp3",
+    "title": "Guliston After Rain",
+    "artist": "ZXAM Sessions",
+    "url": "/music/ZXAM%20Sessions%20-%20Guliston%20After%20Rain.mp3"
+  },
+  {
+    "id": "track-28",
+    "filename": "ZXAM Sessions - Midnight Tram.mp3",
+    "title": "Midnight Tram",
+    "artist": "ZXAM Sessions",
+    "url": "/music/ZXAM%20Sessions%20-%20Midnight%20Tram.mp3"
+  },
+  {
+    "id": "track-29",
+    "filename": "ZXAM Sessions - Signal Bloom.mp3",
+    "title": "Signal Bloom",
+    "artist": "ZXAM Sessions",
+    "url": "/music/ZXAM%20Sessions%20-%20Signal%20Bloom.mp3"
   }
 ]

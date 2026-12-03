@@ -1,0 +1,296 @@
+/* ==========================================================================
+   ZXAM Collaborative Edge-Exiting Agentic Scroll-Build System
+   - Typing Caret Agents (I-beam |) write headings, copy, & code tags
+   - Pointer Align Agents drag & snap cards, buttons & photos into alignment
+   - Agents enter from screen edges on scroll and exit off-screen when done
+   - Strictly pointer-events: none — zero interference with hover or clicks
+   ========================================================================== */
+
+[data-build-pending] {
+  opacity: 0 !important;
+}
+
+.build-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+  z-index: 34;
+  overflow: visible;
+}
+
+.build-swarm {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 34;
+  overflow: hidden;
+}
+
+/* Harmonized Site Color Tokens */
+.build-selection[data-role="UI"],
+.build-selection[data-role="ALIGN"],
+.swarm-cursor[data-role="UI"],
+.swarm-cursor[data-role="ALIGN"] {
+  --agent-color: #e60000;
+  --agent-glow: rgba(230, 0, 0, 0.65);
+}
+
+.build-selection[data-role="TYPE"],
+.build-selection[data-role="COPY"],
+.swarm-cursor[data-role="TYPE"],
+.swarm-cursor[data-role="COPY"] {
+  --agent-color: #ffffff;
+  --agent-glow: rgba(255, 255, 255, 0.55);
+}
+
+.build-selection[data-role="GRID"],
+.build-selection[data-role="CSS"],
+.swarm-cursor[data-role="GRID"],
+.swarm-cursor[data-role="CSS"] {
+  --agent-color: #ff3b3b;
+  --agent-glow: rgba(255, 59, 59, 0.52);
+}
+
+.build-selection[data-role="MEDIA"],
+.build-selection[data-role="DOTS"],
+.swarm-cursor[data-role="MEDIA"],
+.swarm-cursor[data-role="DOTS"] {
+  --agent-color: #f59e0b;
+  --agent-glow: rgba(245, 158, 11, 0.55);
+}
+
+.build-selection[data-role="CODE"],
+.build-selection[data-role="DOM"],
+.swarm-cursor[data-role="CODE"],
+.swarm-cursor[data-role="DOM"] {
+  --agent-color: #d4d4d8;
+  --agent-glow: rgba(212, 212, 216, 0.45);
+}
+
+/* Construction Selection Frame */
+.build-selection {
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 1px dashed color-mix(in srgb, var(--agent-color) 60%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--agent-color) 6%, transparent) 0%,
+    transparent 70%
+  );
+  box-shadow: 0 0 20px -8px var(--agent-glow);
+  opacity: 0;
+  animation: buildFrameLifecycle var(--build-duration, 1500ms) cubic-bezier(0.22, 1, 0.36, 1) var(--build-delay, 0ms) forwards;
+}
+
+/* Alignment Guide Hairlines (visible during drag-snap alignment) */
+.build-selection[data-kind="align"]::after {
+  content: "";
+  position: absolute;
+  inset: -14px 0 -14px 0;
+  border-left: 1px dotted color-mix(in srgb, var(--agent-color) 32%, transparent);
+  border-right: 1px dotted color-mix(in srgb, var(--agent-color) 32%, transparent);
+  opacity: 0;
+  animation: buildGuideFlash var(--build-duration, 1500ms) ease var(--build-delay, 0ms) forwards;
+}
+
+/* Text Selection Highlight Tint for Typing Agents */
+.build-selection[data-kind="type"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--agent-color) 14%, transparent) 0%,
+    color-mix(in srgb, var(--agent-color) 5%, transparent) 85%,
+    transparent 100%
+  );
+  transform-origin: left center;
+  animation: buildTypeSweep var(--build-duration, 1500ms) linear var(--build-delay, 0ms) forwards;
+}
+
+/* 4 Corner Resize Handles */
+.build-corner {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: #08080a;
+  border: 1.5px solid var(--agent-color);
+  box-shadow: 0 0 6px var(--agent-glow);
+}
+.build-corner--tl { top: -3.5px; left: -3.5px; }
+.build-corner--tr { top: -3.5px; right: -3.5px; }
+.build-corner--bl { bottom: -3.5px; left: -3.5px; }
+.build-corner--br { bottom: -3.5px; right: -3.5px; }
+
+/* Agent Status + Pixel Dimensions Badge */
+.build-tag {
+  position: absolute;
+  top: -20px;
+  left: -1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px;
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--agent-color);
+  background: rgba(8, 8, 10, 0.94);
+  border: 1px solid color-mix(in srgb, var(--agent-color) 65%, transparent);
+  white-space: nowrap;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+}
+
+.build-selection[data-inset-label] .build-tag {
+  top: 4px;
+  left: 4px;
+}
+
+.build-tag-dim {
+  color: #a1a1aa;
+  font-weight: 500;
+}
+
+.build-tag-dot {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: var(--agent-color);
+  box-shadow: 0 0 6px var(--agent-color);
+}
+
+/* Progress Micro-Bar */
+.build-progress {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  width: 100%;
+  background: var(--agent-color);
+  box-shadow: 0 0 8px var(--agent-glow);
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: buildProgressFill var(--build-duration, 1500ms) cubic-bezier(0.22, 1, 0.36, 1) var(--build-delay, 0ms) forwards;
+}
+
+/* Blinking Text Caret inside Typing Frame */
+.build-caret {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 2.5px;
+  height: 18px;
+  background: var(--agent-color);
+  box-shadow: 0 0 10px var(--agent-glow);
+  animation:
+    buildCaretMove var(--build-duration, 1500ms) linear var(--build-delay, 0ms) forwards,
+    buildCaretBlink 420ms steps(2, start) infinite;
+}
+
+/* Viewport Swarm Cursors (Enter from edges -> Build & Align -> Exit off edges) */
+.swarm-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--agent-color);
+  will-change: transform, opacity;
+  opacity: 0;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 6px var(--agent-glow));
+  transition: opacity 220ms ease;
+}
+
+.swarm-cursor[data-active="true"] {
+  opacity: 0.94;
+}
+
+.swarm-cursor-caret {
+  display: inline-block;
+  width: 2px;
+  height: 16px;
+  background: var(--agent-color);
+  box-shadow: 0 0 8px var(--agent-glow);
+  position: relative;
+}
+.swarm-cursor-caret::before,
+.swarm-cursor-caret::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  width: 8px;
+  height: 1.5px;
+  background: var(--agent-color);
+}
+.swarm-cursor-caret::before { top: 0; }
+.swarm-cursor-caret::after { bottom: 0; }
+
+.swarm-cursor-pill {
+  margin-top: 9px;
+  padding: 1.5px 6px;
+  border-radius: 3px;
+  font-family: var(--font-mono, monospace);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #08080a;
+  background: var(--agent-color);
+  box-shadow: 0 2px 10px var(--agent-glow);
+  white-space: nowrap;
+}
+
+@keyframes buildFrameLifecycle {
+  0% { opacity: 0; transform: scale(0.97); }
+  12% { opacity: 1; transform: scale(1); }
+  84% { opacity: 0.92; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes buildGuideFlash {
+  0%, 55% { opacity: 0; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes buildTypeSweep {
+  0% { transform: scaleX(0); opacity: 0.9; }
+  80% { transform: scaleX(1); opacity: 0.5; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+@keyframes buildProgressFill {
+  0% { transform: scaleX(0); opacity: 1; }
+  88% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+@keyframes buildCaretBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.25; }
+}
+
+@keyframes buildCaretMove {
+  0% { transform: translate(0, 0); }
+  38% { transform: translate(calc(var(--frame-w, 200px) * 0.88), 2px); }
+  42% { transform: translate(4px, calc(var(--frame-h, 50px) * 0.48)); }
+  78% { transform: translate(calc(var(--frame-w, 200px) * 0.92), calc(var(--frame-h, 50px) * 0.52)); }
+  100% { transform: translate(calc(var(--frame-w, 200px) * 0.6), calc(var(--frame-h, 50px) * 0.8)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .build-overlay,
+  .build-swarm {
+    display: none !important;
+  }
+  [data-build-pending] {
+    opacity: 1 !important;
+  }
+}

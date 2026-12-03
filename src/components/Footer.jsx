@@ -16,7 +16,7 @@ const Footer = ({ t, onOpenAdmin, onOpenRating }) => {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center justify-between">
           
           {/* Left: Verified Social Channels (Telegram @jamwidunvrsl & GitHub zhamlconsepts) */}
-          <div className="md:col-span-5 flex flex-wrap items-center gap-6 text-[#888888]">
+          <div data-build="code" className="md:col-span-5 flex flex-wrap items-center gap-6 text-[#888888]">
             <a
               href="https://t.me/jamwidunvrsl"
               target="_blank"
@@ -40,7 +40,7 @@ const Footer = ({ t, onOpenAdmin, onOpenRating }) => {
           </div>
 
           {/* Center: Clean Editorial Attribution */}
-          <div className="md:col-span-4 text-left md:text-center text-[#888888] text-[11px]">
+          <div data-build="type" className="md:col-span-4 text-left md:text-center text-[#888888] text-[11px]">
             <div className="flex items-center justify-start md:justify-center gap-2">
               <span>&copy; 2026</span>
               <span className="text-white font-bold">
@@ -54,7 +54,7 @@ const Footer = ({ t, onOpenAdmin, onOpenRating }) => {
           </div>
 
           {/* Right: Rating Trigger & Back to Top */}
-          <div className="md:col-span-3 flex flex-wrap items-center justify-start md:justify-end gap-3">
+          <div data-build="ui" className="md:col-span-3 flex flex-wrap items-center justify-start md:justify-end gap-3">
             {onOpenRating && (
               <button
                 onClick={() => {

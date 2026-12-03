@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Lenis from 'lenis';
 import LiquidInkBackground from './components/LiquidInkBackground';
 import InversionCursor from './components/InversionCursor';
@@ -21,10 +21,13 @@ import AudioPlayer from './components/AudioPlayer';
 import LoadingScreen from './components/LoadingScreen';
 import { translations } from './utils/translations';
 import { initScrollAnimations } from './utils/animations';
+import { initScrollBuild } from './utils/scrollBuild';
 import { initAudioContext } from './utils/audio';
 import { trackVisitor } from './utils/visitorTracker';
 
 function App() {
+  const [introReady, setIntroReady] = useState(false);
+  const finishIntro = useCallback(() => setIntroReady(true), []);
   const [lang, setLang] = useState('uz');
   const [selectedProject, setSelectedProject] = useState(null);
   const [cvModalOpen, setCvModalOpen] = useState(false);
@@ -77,7 +80,7 @@ function App() {
 
     let lenis = null;
 
-    if (!isMobile) {
+    if (!isMobile && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       lenis = new Lenis({
         duration: 1.15,
         easing: (val) => Math.min(1, 1.001 - Math.pow(2, -10 * val)),
@@ -86,12 +89,6 @@ function App() {
       });
       lenisRef.current = lenis;
     }
-
-    let cleanupAnimations = () => {};
-    // Ensure all DOM elements are mounted before initializing GSAP triggers
-    const animTimer = setTimeout(() => {
-      cleanupAnimations = initScrollAnimations(lenis);
-    }, 150);
 
     const onScroll = () => {
       const scrollY = window.scrollY;
@@ -146,15 +143,27 @@ function App() {
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      clearTimeout(animTimer);
       clearTimeout(keyBufferTimer);
       lenis?.destroy();
       lenisRef.current = null;
-      cleanupAnimations();
+      window.removeEventListener('pointerdown', handleFirstGesture);
+      window.removeEventListener('keydown', handleFirstGesture);
+      window.removeEventListener('wheel', handleFirstGesture);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (!introReady) return undefined;
+    const disposeAnimations = initScrollAnimations(lenisRef.current);
+    const appRoot = document.getElementById('app-root');
+    const disposeBuild = initScrollBuild(appRoot);
+    return () => {
+      disposeBuild();
+      disposeAnimations();
+    };
+  }, [introReady]);
 
   const showToast = (message) => {
     setToast({ visible: true, message });
@@ -164,13 +173,13 @@ function App() {
   };
 
   return (
+    <>
+    <LoadingScreen onLoadingComplete={finishIntro} />
     <div
       id="app-root"
+      inert={!introReady}
       className="relative min-h-screen bg-[#08080a] text-[#ffffff] overflow-x-hidden selection:bg-[#e60000] selection:text-[#ffffff] transition-colors duration-700"
     >
-      {/* 3x3 Minimalist Cyber Preloader */}
-      <LoadingScreen />
-
       {/* Scroll Progress Bar at very top */}
       <div
         className="fixed top-0 left-0 right-0 h-[2.5px] z-50 transition-all duration-75 pointer-events-none bg-[#e60000] shadow-[0_0_12px_rgba(230,0,0,0.8)]"
@@ -179,10 +188,10 @@ function App() {
       />
 
       {/* Trailing Inversion Custom Cursor */}
-      <InversionCursor />
+      {introReady && <InversionCursor />}
 
       {/* Interactive High-Speed Navier-Stokes Liquid Inversion Canvas */}
-      <LiquidInkBackground />
+      {introReady && <LiquidInkBackground />}
 
 
       {/* Header / Navbar */}
@@ -197,6 +206,7 @@ function App() {
       {/* Main Editorial Content Flow */}
       <main className="relative z-10">
         <Hero
+          introReady={introReady}
           onOpenCV={() => setCvModalOpen(true)}
           t={t}
         />
@@ -249,6 +259,7 @@ function App() {
       {/* Futuristic Background Audio Player */}
       <AudioPlayer />
     </div>
+    </>
   );
 }
 

@@ -45,7 +45,7 @@ const NeonLiquidPortrait = () => {
 
       {/* 1. Base Layer: Pure White Radiant Glowing Neon Silhouette (Default unhovered state) */}
       <img
-        src="/assets/jamshid.png"
+        src="/assets/jamshid-stipple.png"
         alt="Ablakimov Jamshid (zxam) - White Neon Silhouette"
         className={`absolute inset-0 w-full h-full object-contain object-bottom select-none pointer-events-none z-10 transition-opacity duration-700 ease-out filter brightness-0 invert contrast-200 drop-shadow-[0_0_25px_rgba(255,255,255,0.95)] drop-shadow-[0_0_55px_rgba(255,255,255,0.65)] drop-shadow-[0_0_90px_rgba(230,0,0,0.45)] ${
           isHovered ? 'opacity-0' : 'opacity-100'
@@ -55,7 +55,7 @@ const NeonLiquidPortrait = () => {
 
       {/* 2. Top Layer: Real Full-Color HD Portrait in Natural Colors (Hovered state - 100% circle-free) */}
       <img
-        src="/assets/jamshid.png"
+        src="/assets/zxam-photo-hero.jpg"
         alt="Ablakimov Jamshid (zxam) - Real Color HD Portrait"
         className={`absolute inset-0 w-full h-full object-contain object-bottom select-none pointer-events-none z-20 transition-opacity duration-700 ease-out filter contrast-[1.05] drop-shadow-[0_25px_60px_rgba(0,0,0,0.95)] ${
           isHovered ? 'opacity-100' : 'opacity-0'

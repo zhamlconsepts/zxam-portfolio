@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUpRight, FileText } from 'lucide-react';
 import { GithubIcon, TelegramIcon } from './Icons';
 import { playClickSound, playHoverSound } from '../utils/audio';
 import ScrambleText from './ScrambleText';
+import DotPortrait from './DotPortrait';
 
 const TYPING_PHRASES = [
   "JUNIOR FRONTEND DEVELOPER",
@@ -12,7 +13,7 @@ const TYPING_PHRASES = [
   "GIT, GITHUB & VERCEL CI/CD"
 ];
 
-const Hero = ({ onOpenCV, t }) => {
+const Hero = ({ introReady = true, onOpenCV, t }) => {
   const [phraseIdx, setPhraseIdx] = useState(0);
   const [displayText, setDisplayText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -205,35 +206,12 @@ const Hero = ({ onOpenCV, t }) => {
 
           </div>
 
-          {/* Right Column: Jamshid Portrait + Red "ZXAM" Typography (5 cols, Strictly Contained!) */}
+          {/* Right Column: 100% Dot-Assembled Portrait + Red "ZXAM" Typography */}
           <div className="hero-portrait-entry lg:col-span-5 xl:col-span-5 relative flex flex-col justify-center items-center z-10 w-full">
             {/* Ambient backlight */}
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 sm:w-80 sm:h-80 lg:w-[380px] lg:h-[380px] rounded-full bg-[#e60000]/20 blur-[100px] pointer-events-none" />
 
-            {/* Jamshid Portrait Container */}
-            <div className="relative w-full max-w-[300px] sm:max-w-[360px] lg:max-w-[400px] xl:max-w-[440px] flex justify-center items-center">
-              
-              {/* Giant Red "ZXAM" Typographic Backdrop (Centered Behind Photo ONLY) */}
-              <div 
-                className="absolute top-[34%] sm:top-[36%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-full z-0 pointer-events-none select-none flex flex-col items-center justify-center text-center px-1"
-                aria-hidden="true"
-              >
-                <span className="font-editorial font-black text-[#e60000] text-[65px] sm:text-[90px] lg:text-[100px] xl:text-[120px] leading-none tracking-tight uppercase select-none drop-shadow-[0_0_35px_rgba(230,0,0,0.85)] scale-y-105 whitespace-nowrap">
-                  ZXAM
-                </span>
-                <span className="font-mono text-[8px] sm:text-[10px] text-[#e60000] tracking-[0.3em] uppercase mt-1 font-bold drop-shadow-[0_0_8px_rgba(230,0,0,0.8)]">
-                  // IDENTITY: ZXAM
-                </span>
-              </div>
-
-              {/* Large Heroic Portrait (High Definition, Correctly Scaled) */}
-              <img
-                src="/assets/jamshid.png"
-                alt="Ablakimov Jamshid (zxam) - Frontend Developer"
-                className="relative z-10 w-full h-auto max-h-[480px] sm:max-h-[540px] lg:max-h-[580px] xl:max-h-[620px] object-contain filter contrast-[1.05] drop-shadow-[0_20px_50px_rgba(0,0,0,0.95)] select-none pointer-events-none"
-                loading="eager"
-              />
-            </div>
+            <DotPortrait introReady={introReady} />
 
             {/* Editorial Caption */}
             <div className="mt-4 sm:mt-6 flex items-center gap-2.5 font-mono text-[11px] sm:text-xs uppercase tracking-widest text-zinc-400 z-20">

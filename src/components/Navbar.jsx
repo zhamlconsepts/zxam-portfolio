@@ -11,7 +11,7 @@ const Navbar = ({ lang, setLang, t, onOpenCV, onOpenRating }) => {
 
   useEffect(() => {
     const handleScroll = () => {
-      const sections = ['hero', 'about', 'skills', 'projects', 'experience', 'contact'];
+      const sections = ['hero', 'about', 'skills', 'projects', 'experience', 'reviews', 'contact'];
       const scrollPos = window.scrollY + 250;
 
       for (const sectionId of sections) {
@@ -72,6 +72,7 @@ const Navbar = ({ lang, setLang, t, onOpenCV, onOpenRating }) => {
     { id: 'skills', label: lang === 'uz' ? 'TEXNOLOGIYALAR' : lang === 'ru' ? 'СТЕК НАВЫКОВ' : 'CORE STACK', variant: 'tech' },
     { id: 'projects', label: lang === 'uz' ? 'LOYIHALAR' : lang === 'ru' ? 'ПРОЕКТЫ' : 'RECORDS', variant: 'matrix' },
     { id: 'experience', label: lang === 'uz' ? 'TAJRIBA' : lang === 'ru' ? 'ОПЫТ' : 'EXPERIENCE', variant: 'tech' },
+    { id: 'reviews', label: lang === 'uz' ? 'SAYT BAHOLARI' : lang === 'ru' ? 'ОТЗЫВЫ' : 'REVIEWS', variant: 'bracket' },
     { id: 'contact', label: lang === 'uz' ? 'BOG\'LANISH' : lang === 'ru' ? 'КОНТАКТЫ' : 'CONTACT', variant: 'matrix' },
   ];
 
@@ -113,6 +114,17 @@ const Navbar = ({ lang, setLang, t, onOpenCV, onOpenRating }) => {
                 <ScrambleText text={item.label} variant={item.variant} />
               </a>
             ))}
+
+            <a
+              href="#reviews"
+              onClick={playClickSound}
+              className={`transition-colors tracking-widest flex items-center gap-1.5 self-end ${
+                activeSection === 'reviews' ? 'text-amber-400 font-bold' : 'text-zinc-300 hover:text-amber-400'
+              }`}
+            >
+              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+              <ScrambleText text={lang === 'uz' ? 'SAYT BAHOLARI' : lang === 'ru' ? 'ОТЗЫВЫ' : 'REVIEWS'} variant="tech" />
+            </a>
 
             {onOpenCV && (
               <button

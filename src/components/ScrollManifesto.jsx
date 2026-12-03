@@ -108,27 +108,7 @@ const ScrollManifesto = ({ lang }) => {
         );
       }
 
-      // 3. Sequential Engineering Steps Lighting (01 -> 02 -> 03 -> 04)
-      const stepItems = sectionEl.querySelectorAll('.core-step-item');
-      stepItems.forEach((step) => {
-        gsap.fromTo(
-          step,
-          {
-            opacity: 0.25,
-            y: 25
-          },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.7,
-            scrollTrigger: {
-              trigger: step,
-              start: 'top 85%',
-              toggleActions: 'play none none reverse'
-            }
-          }
-        );
-      });
+      // 3. Sequential Engineering Steps handled by Agentic Scroll-Build (data-build="grid")
     }, sectionRef);
 
     return () => ctx.revert();
@@ -190,6 +170,7 @@ const ScrollManifesto = ({ lang }) => {
             {steps.map((step) => (
               <div
                 key={step.num}
+                data-build="grid"
                 className="core-step-item group border-t border-white/20 pt-6 transition-all duration-300"
               >
                 <div className="flex items-center justify-between font-mono text-xs mb-3">

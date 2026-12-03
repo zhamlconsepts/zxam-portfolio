@@ -15,7 +15,7 @@ const MarqueeTicker = () => {
   ];
 
   return (
-    <div className="w-full py-5 border-y border-white/10 bg-black overflow-hidden select-none relative z-20">
+    <div data-build="code" className="w-full py-5 border-y border-white/10 bg-black overflow-hidden select-none relative z-20">
       <div className="animate-marquee flex items-center gap-8 font-editorial text-sm sm:text-base font-extrabold tracking-widest text-zinc-400 uppercase">
         {/* Double array for infinite seamless looping */}
         {[...items, ...items, ...items, ...items].map((text, idx) => (

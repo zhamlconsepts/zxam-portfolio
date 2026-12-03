@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Star, Heart, ThumbsUp, Sparkles, Send, Check, MessageSquare, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { X, Star, Heart, ThumbsUp, Sparkles, Send, Check, MessageSquare, ShieldCheck, CheckCircle2, Edit3, PlusCircle } from 'lucide-react';
 import { sendTelegramNotification } from '../utils/visitorTracker';
 import { playClickSound, playSuccessSound } from '../utils/audio';
 import { hasUserVoted, getUserReview, saveUserReview } from '../utils/reviewsData';
@@ -30,14 +30,32 @@ const RatingModal = ({ isOpen, onClose, onShowToast, onReviewSubmitted, lang = '
   const [alreadyVoted, setAlreadyVoted] = useState(false);
   const [existingReview, setExistingReview] = useState(null);
   const [justSubmitted, setJustSubmitted] = useState(false);
+  const [showForm, setShowForm] = useState(true);
 
   useEffect(() => {
     if (isOpen) {
       const voted = hasUserVoted();
       setAlreadyVoted(voted);
       if (voted) {
-        setExistingReview(getUserReview());
+        const past = getUserReview();
+        setExistingReview(past);
+        if (past) {
+          setRating(past.rating || 5);
+          if (past.name && past.name !== 'Mehmon' && past.name !== 'Siz') {
+            setVisitorName(past.name);
+          }
+          if (past.comment && !past.comment.includes('avvalroq')) {
+            setComment(past.comment);
+          }
+          if (past.tags && past.tags.length > 0) {
+            setSelectedTags(past.tags);
+          }
+        }
+        setShowForm(false);
+      } else {
+        setShowForm(true);
       }
+      setJustSubmitted(false);
     }
   }, [isOpen]);
 
@@ -61,16 +79,35 @@ const RatingModal = ({ isOpen, onClose, onShowToast, onReviewSubmitted, lang = '
     }, 200);
   };
 
+  const handleStartNewReview = () => {
+    playClickSound();
+    setRating(5);
+    setVisitorName('');
+    setComment('');
+    setSelectedTags(['🔥 Ajoyib Dizayn', '⚡️ Ultra Tezkor']);
+    setShowForm(true);
+  };
+
+  const handleEditReview = () => {
+    playClickSound();
+    if (existingReview) {
+      setRating(existingReview.rating || 5);
+      if (existingReview.name && existingReview.name !== 'Mehmon' && existingReview.name !== 'Siz') {
+        setVisitorName(existingReview.name);
+      }
+      if (existingReview.comment) {
+        setComment(existingReview.comment);
+      }
+      if (existingReview.tags) {
+        setSelectedTags(existingReview.tags);
+      }
+    }
+    setShowForm(true);
+  };
+
   const handleSubmit = async (e) => {
     e?.preventDefault();
     if (rating === 0) return;
-
-    // Tekshirish: agar allaqachon baholagan bo'lsa, qayta yuborishga yo'l qo'ymaslik
-    if (hasUserVoted()) {
-      onShowToast?.('⚠️ Bitta foydalanuvchi faqat 1 ta baho qoldira oladi.');
-      setAlreadyVoted(true);
-      return;
-    }
 
     playSuccessSound();
     setIsSubmitting(true);
@@ -79,12 +116,12 @@ const RatingModal = ({ isOpen, onClose, onShowToast, onReviewSubmitted, lang = '
     const starsString = '⭐️'.repeat(activeRating);
     const timeString = new Date().toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent' });
 
-    // 1. Mahalliy xotiraga (va sayt pastidagi ro'yxatga) saqlash
+    // 1. Mahalliy xotiraga (va sayt pastidagi ro'yxatga) doimiy saqlash
     const savedReview = saveUserReview({
-      name: visitorName,
+      name: visitorName.trim() || 'Mehmon',
       rating: activeRating,
       tags: selectedTags,
-      comment: comment,
+      comment: comment.trim(),
     });
 
     // 2. Telegram Botga to'liq formatlangan hisobot yuborish
@@ -108,10 +145,11 @@ const RatingModal = ({ isOpen, onClose, onShowToast, onReviewSubmitted, lang = '
     setIsSubmitting(false);
     setJustSubmitted(true);
     setAlreadyVoted(true);
+    setShowForm(false);
     setExistingReview(savedReview);
 
     onReviewSubmitted?.(savedReview);
-    onShowToast?.('⭐️ Katta rahmat! Bahoyingiz saytda va Telegramda saqlandi.');
+    onShowToast?.('⭐️ Katta rahmat! Bahoyingiz saytda saqlandi va yetkazildi.');
   };
 
   return (
@@ -155,14 +193,47 @@ const RatingModal = ({ isOpen, onClose, onShowToast, onReviewSubmitted, lang = '
               PORTFOLIONI BAHOLASH <span className="text-[10px] font-mono py-0.5 px-2 bg-[#e60000] text-white rounded">FEEDBACK</span>
             </h3>
             <p className="text-xs text-zinc-400 font-sans">
-              1 foydalanuvchi = 1 ta xolis baholash
+              O'z fikr va bahoyingizni qoldiring &bull; Saytda doimiy saqlanadi
             </p>
           </div>
         </div>
 
-        {/* HOLAT 1: FOYDALANUVCHI ALLAQACHON BAHO QO'YGAN (1 user = 1 baho qoidasi) */}
-        {alreadyVoted && !justSubmitted ? (
-          <div className="py-4 space-y-6">
+        {/* HOLAT 1: HOZIRGINA YUBORILGAN HOLAT */}
+        {justSubmitted ? (
+          <div className="py-8 text-center space-y-5 animate-fadeIn">
+            <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.3)]">
+              <Check className="w-8 h-8" />
+            </div>
+            <div>
+              <h4 className="font-editorial text-2xl font-bold text-white uppercase">
+                TASHAKKUR!
+              </h4>
+              <p className="text-xs text-zinc-300 font-sans mt-2 max-w-sm mx-auto leading-relaxed">
+                Sizning bahoingiz qabul qilindi va saytning pastki qismidagi <strong>"SAYT BAHOLARI"</strong> bo'limida muvaffaqiyatli saqlandi!
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+              <button
+                onClick={handleScrollToReviews}
+                className="px-6 py-3 bg-[#e60000] hover:bg-[#ff1a1a] text-white font-mono text-xs uppercase font-bold rounded-xl transition-colors cursor-pointer"
+              >
+                SAYTDA KO'RISH
+              </button>
+              <button
+                onClick={() => {
+                  playClickSound();
+                  onClose();
+                }}
+                className="px-6 py-3 border border-white/20 hover:border-white text-zinc-300 font-mono text-xs uppercase rounded-xl transition-colors cursor-pointer"
+              >
+                YOPISH
+              </button>
+            </div>
+          </div>
+        ) : alreadyVoted && !showForm ? (
+          /* HOLAT 2: AVVAL BAHO BERGAN, LEKIN O'ZGARTIRISH YOKI YANA QO'SHISH IMKONI BOR */
+          <div className="py-4 space-y-6 animate-fadeIn">
             <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-3">
               <div className="w-12 h-12 mx-auto rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.3)]">
                 <CheckCircle2 className="w-6 h-6" />
@@ -171,7 +242,7 @@ const RatingModal = ({ isOpen, onClose, onShowToast, onReviewSubmitted, lang = '
                 SIZ ALLAQACHON BAHOLAGANSIZ!
               </h4>
               <p className="text-xs text-zinc-300 font-sans max-w-sm mx-auto">
-                Bitta foydalanuvchi faqat 1 marta baho qoldira oladi. Sizning bahoingiz qabul qilingan va saytning pastki qismida aks etgan.
+                Bahoingiz sayt xotirasida muvaffaqiyatli saqlangan. Istasangiz bahoingizni yangilashingiz yoki yana yangi fikr qo'shishingiz mumkin.
               </p>
             </div>
 
@@ -217,62 +288,52 @@ const RatingModal = ({ isOpen, onClose, onShowToast, onReviewSubmitted, lang = '
               </div>
             )}
 
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
-              <button
-                type="button"
-                onClick={handleScrollToReviews}
-                className="flex-1 py-3 bg-[#e60000] hover:bg-[#ff1a1a] text-white font-mono text-xs uppercase font-bold rounded-xl transition-colors cursor-pointer text-center"
-              >
-                BARCHA BAHOLARNI KO'RISH
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playClickSound();
-                  onClose();
-                }}
-                className="py-3 px-6 rounded-xl border border-white/20 hover:border-white text-zinc-300 font-mono text-xs uppercase transition-colors cursor-pointer"
-              >
-                YOPISH
-              </button>
-            </div>
-          </div>
-        ) : justSubmitted ? (
-          /* HOLAT 2: HOZIRGINA YUBORILDI */
-          <div className="py-8 text-center space-y-5">
-            <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.3)]">
-              <Check className="w-8 h-8" />
-            </div>
-            <div>
-              <h4 className="font-editorial text-2xl font-bold text-white uppercase">
-                TASHAKKUR!
-              </h4>
-              <p className="text-xs text-zinc-300 font-sans mt-2 max-w-sm mx-auto leading-relaxed">
-                Sizning bahoingiz Jamshidga yetkazildi va saytning pastki qismidagi <strong>"SAYT BAHOLARI"</strong> bo'limida muvaffaqiyatli saqlandi!
-              </p>
-            </div>
+            {/* Actions: Edit, Add New, View All */}
+            <div className="flex flex-col gap-2.5 pt-2">
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleEditReview}
+                  className="flex-1 py-3 px-4 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-mono text-xs uppercase font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Edit3 className="w-4 h-4 text-amber-400" />
+                  <span>BAHONI TAHRIRLASH</span>
+                </button>
 
-            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-              <button
-                onClick={handleScrollToReviews}
-                className="px-6 py-3 bg-[#e60000] hover:bg-[#ff1a1a] text-white font-mono text-xs uppercase font-bold rounded-xl transition-colors cursor-pointer"
-              >
-                SAYTDA KO'RISH
-              </button>
-              <button
-                onClick={() => {
-                  playClickSound();
-                  onClose();
-                }}
-                className="px-6 py-3 border border-white/20 hover:border-white text-zinc-300 font-mono text-xs uppercase rounded-xl transition-colors cursor-pointer"
-              >
-                YOPISH
-              </button>
+                <button
+                  type="button"
+                  onClick={handleStartNewReview}
+                  className="flex-1 py-3 px-4 bg-[#e60000] hover:bg-[#ff1a1a] text-white font-mono text-xs uppercase font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-[#e60000]/20"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>YANA BAHO QO'SHISH</span>
+                </button>
+              </div>
+
+              <div className="flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleScrollToReviews}
+                  className="flex-1 py-2.5 border border-white/15 hover:border-white/30 text-zinc-300 hover:text-white font-mono text-xs uppercase rounded-xl transition-colors cursor-pointer text-center"
+                >
+                  BARCHA BAHOLARNI KO'RISH
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClickSound();
+                    onClose();
+                  }}
+                  className="py-2.5 px-6 rounded-xl border border-white/15 hover:border-white text-zinc-400 font-mono text-xs uppercase transition-colors cursor-pointer"
+                >
+                  YOPISH
+                </button>
+              </div>
             </div>
           </div>
         ) : (
-          /* HOLAT 3: BIRINCHI MARTA BAHO QO'YISH FORMASI */
-          <form onSubmit={handleSubmit} className="space-y-6">
+          /* HOLAT 3: BAHO QO'YISH VA YUBORISH FORMASI */
+          <form onSubmit={handleSubmit} className="space-y-6 animate-fadeIn">
             
             {/* Interactive Star Rating */}
             <div className="flex flex-col items-center justify-center p-5 rounded-xl bg-white/[0.02] border border-white/10 space-y-3">
@@ -360,21 +421,35 @@ const RatingModal = ({ isOpen, onClose, onShowToast, onReviewSubmitted, lang = '
               />
             </div>
 
-            {/* Note: Single Vote Rule */}
-            <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-500">
+            {/* Note: Saved in LocalStorage & Telegram */}
+            <div className="flex items-center gap-2 text-[11px] font-mono text-emerald-400/90">
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Eslatma: Har bir tashrifchi faqat 1 ta baho qoldirishi mumkin.</span>
+              <span>Bahoingiz saytda (localStorage) va Telegram botda darhol saqlanadi.</span>
             </div>
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-3.5 bg-[#e60000] hover:bg-[#ff1a1a] text-white font-mono text-xs uppercase font-bold rounded-xl transition-all shadow-lg hover:shadow-[0_0_20px_rgba(230,0,0,0.4)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-            >
-              <Send className="w-4 h-4" />
-              <span>{isSubmitting ? 'Yuborilmoqda...' : 'BAHONI TASDIQLASH VA YUBORISH'}</span>
-            </button>
+            {/* Submit & Cancel Buttons */}
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              {alreadyVoted && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClickSound();
+                    setShowForm(false);
+                  }}
+                  className="py-3 px-5 border border-white/20 hover:border-white text-zinc-300 font-mono text-xs uppercase rounded-xl transition-colors cursor-pointer"
+                >
+                  ORQAGA
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="flex-1 py-3.5 bg-[#e60000] hover:bg-[#ff1a1a] text-white font-mono text-xs uppercase font-bold rounded-xl transition-all shadow-lg hover:shadow-[0_0_20px_rgba(230,0,0,0.4)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                <Send className="w-4 h-4" />
+                <span>{isSubmitting ? 'Saqlanmoqda...' : 'BAHONI SAQLASH VA YUBORISH'}</span>
+              </button>
+            </div>
           </form>
         )}
 

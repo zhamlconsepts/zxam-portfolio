@@ -3,6 +3,7 @@ import { MapPin, Mail, Phone, ArrowUpRight } from 'lucide-react';
 import { playClickSound } from '../utils/audio';
 import ScrambleText from './ScrambleText';
 import { TelegramIcon, GithubIcon } from './Icons';
+import InteractiveDotImage from './InteractiveDotImage';
 
 const About = ({ t }) => {
   const pillars = [
@@ -143,6 +144,22 @@ const About = ({ t }) => {
                 >
                   +998 (94) 010 40 39
                 </a>
+              </div>
+            </div>
+
+            {/* Editorial Portrait Photo with Interactive Dot Scatter */}
+            <div data-build="media" className="pt-4">
+              <InteractiveDotImage
+                src="/assets/zxam-photo-hoodie.jpg"
+                alt="Ablakimov Jamshid — Editorial Monochrome Portrait"
+                aspectClass="aspect-[3/4] w-full max-w-sm rounded-xl"
+                badgeText="PROFILE // ZXAM"
+                hoverBadgeText="DOTS // DISPERSING"
+                objectPosition="center top"
+              />
+              <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] text-zinc-500 uppercase tracking-widest max-w-sm">
+                <span>// PORTRAIT ARCHIVE</span>
+                <span className="text-[#e60000] font-bold">GULISTON • 2026</span>
               </div>
             </div>
           </div>

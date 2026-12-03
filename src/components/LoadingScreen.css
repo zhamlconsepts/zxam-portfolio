@@ -1,0 +1,201 @@
+html.portfolio-intro-active {
+  overflow: hidden;
+}
+
+@layer base {
+  html.portfolio-intro-active .wordmark-intro,
+  html.portfolio-intro-active .wordmark-intro * { cursor: auto !important; }
+  html.portfolio-intro-active .wordmark-intro button,
+  html.portfolio-intro-active .wordmark-intro button * { cursor: pointer !important; }
+}
+
+.wordmark-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 50%, #19090d 0%, #0a0a0d 38%, #060608 100%);
+  isolation: isolate;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wordmark-intro--leaving {
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.02);
+}
+
+.wordmark-intro__stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(92vw, 1100px);
+  min-height: 220px;
+}
+
+/* Stage 1: Luminous Dot (.) -> Exclamation (!) */
+.wordmark-intro__spark {
+  position: relative;
+  width: 24px;
+  height: 86px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wordmark-intro__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.95), 0 0 42px rgba(230, 0, 0, 0.5);
+  animation: introDotPulse 320ms ease-out;
+}
+
+.wordmark-intro__stem {
+  width: 11px;
+  height: 0;
+  margin-bottom: 10px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #ffffff 0%, #d4d4d8 100%);
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.7);
+  transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wordmark-intro__spark--stem .wordmark-intro__stem {
+  height: 54px;
+}
+
+.wordmark-intro__spark--stem {
+  transform: rotate(-10deg) scale(1.06);
+}
+
+.wordmark-intro__ring {
+  position: absolute;
+  bottom: -9px;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(230, 0, 0, 0.75);
+  animation: introRingExpand 520ms ease-out infinite;
+}
+
+/* Stage 2 & 3: Solid Metallic-White Typography Scramble (ZXAM -> PORTFOLIO) */
+.wordmark-intro__word-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.wordmark-intro__word {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-editorial, 'Syne', 'Space Grotesk', sans-serif);
+  font-weight: 900;
+  font-size: clamp(2.6rem, 9.5vw, 7.2rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.wordmark-intro__char {
+  display: inline-block;
+  min-width: 0.56em;
+  text-align: center;
+  transition: color 90ms ease, text-shadow 90ms ease, transform 90ms ease;
+}
+
+.wordmark-intro__char--locked {
+  background: linear-gradient(180deg, #ffffff 0%, #f4f4f5 62%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 24px rgba(255, 255, 255, 0.25));
+}
+
+.wordmark-intro__char--active {
+  color: #e60000;
+  text-shadow: 0 0 26px rgba(230, 0, 0, 0.9), 0 0 8px rgba(255, 255, 255, 0.45);
+  transform: translateY(-2px);
+}
+
+.wordmark-intro__char--scramble {
+  color: rgba(255, 255, 255, 0.55);
+  text-shadow: 0 0 12px rgba(255, 255, 255, 0.2);
+}
+
+.wordmark-intro__sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono, monospace);
+  font-size: clamp(0.65rem, 1.3vw, 0.85rem);
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #a1a1aa;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 280ms ease, transform 280ms ease;
+}
+
+.wordmark-intro__sub--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.wordmark-intro__sub-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #e60000;
+  box-shadow: 0 0 12px rgba(230, 0, 0, 0.9);
+}
+
+.wordmark-intro__skip {
+  position: absolute;
+  right: max(1.2rem, env(safe-area-inset-right));
+  bottom: max(1.2rem, env(safe-area-inset-bottom));
+  padding: .7rem .85rem;
+  color: #a6a3a8;
+  font: 500 .75rem/1.2 var(--font-mono);
+  cursor: pointer !important;
+  transition: color 180ms ease;
+}
+
+.wordmark-intro__skip span {
+  margin-left: .5rem;
+  color: #e60000;
+}
+
+.wordmark-intro__skip:hover,
+.wordmark-intro__skip:focus-visible {
+  color: white;
+}
+
+.wordmark-intro__skip:focus-visible {
+  outline: 1px solid #e60000;
+}
+
+@keyframes introDotPulse {
+  0% { transform: scale(0.3); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes introRingExpand {
+  0% { transform: scale(0.8); opacity: 0.85; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wordmark-intro { display: none; transition: none; }
+}
