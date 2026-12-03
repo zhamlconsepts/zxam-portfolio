@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Send, ShieldCheck, UserCheck, MapPin, Clock, Copy, Check, RefreshCw, Lock, Trash2, Smartphone, Star, PlusCircle, RotateCcw } from 'lucide-react';
-import { sendTelegramNotification, getLocalVisitorHistory } from '../utils/visitorTracker';
+import { profileLink, getLocalVisitorHistory } from '../utils/visitorTracker';
 import { playClickSound, playSuccessSound } from '../utils/audio';
 import { getAllReviews, addAdminReview, deleteReviewById, resetAllReviewsToDefault, exportReviewsJson } from '../utils/reviewsData';
 
@@ -13,11 +13,6 @@ const AdminTrackerModal = ({ isOpen, onClose, onShowToast }) => {
   const [activeTab, setActiveTab] = useState('visitors'); // 'visitors' | 'reviews'
 
   // Visitors state
-  const [targetName, setTargetName] = useState('');
-  const [generatedLink, setGeneratedLink] = useState('');
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [isTesting, setIsTesting] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [history, setHistory] = useState([]);
 
   // Reviews manager state
@@ -29,29 +24,18 @@ const AdminTrackerModal = ({ isOpen, onClose, onShowToast }) => {
   const [newRevComment, setNewRevComment] = useState('');
   const [newRevTags] = useState(['🔥 Ajoyib Dizayn', '⚡️ Ultra Tezkor']);
 
-  const updateGeneratedLink = useCallback((name) => {
-    const baseUrl = window.location.origin.includes('localhost')
-      ? 'https://zxam-portfolio.vercel.app'
-      : window.location.origin + window.location.pathname;
-    if (name.trim()) {
-      setGeneratedLink(`${baseUrl}?who=${encodeURIComponent(name.trim())}&ref=telegram`);
-    } else {
-      setGeneratedLink(`${baseUrl}?ref=telegram`);
-    }
-  }, []);
-
   useEffect(() => {
     if (isOpen) {
       setHistory(getLocalVisitorHistory());
       setReviewsList(getAllReviews());
-      updateGeneratedLink(targetName);
+
     } else {
       setIsUnlocked(false);
       setPinInput('');
       setPinError(false);
       setShowAddReviewForm(false);
     }
-  }, [isOpen, targetName, updateGeneratedLink]);
+  }, [isOpen]);
 
   const handlePinSubmit = (e) => {
     e?.preventDefault();
@@ -66,14 +50,6 @@ const AdminTrackerModal = ({ isOpen, onClose, onShowToast }) => {
     }
   };
 
-  const handleRefresh = () => {
-    playClickSound();
-    setIsRefreshing(true);
-    setHistory(getLocalVisitorHistory());
-    setReviewsList(getAllReviews());
-    setTimeout(() => setIsRefreshing(false), 500);
-  };
-
   const handleClearHistory = () => {
     playClickSound();
     localStorage.removeItem('zxam_visitor_logs');
@@ -81,34 +57,6 @@ const AdminTrackerModal = ({ isOpen, onClose, onShowToast }) => {
     onShowToast?.('Tashriflar tarixi tozalandi!');
   };
 
-  const handleTestBot = async () => {
-    playClickSound();
-    setIsTesting(true);
-    const testMsg = `✅ <b>Sinov Xabari!</b>\n\n` +
-      `👤 <b>Portfolio Egasi:</b> Ablakimov Jamshid (@zxam)\n` +
-      `🎯 <b>zxam-portfolio.vercel.app</b> saytidan Telegram botingiz muvaffaqiyatli ulandi!\n\n` +
-      `Endi kim kirsa yoki saytni baholasa, to'liq ma'lumotlar shu yerga keladi.`;
-    
-    const res = await sendTelegramNotification(testMsg);
-
-    setIsTesting(false);
-    if (res?.success) {
-      playSuccessSound();
-      onShowToast?.('✅ Sinov xabari Telegramingizga yuborildi!');
-    } else {
-      onShowToast?.('❌ Xatolik: Bot xabari yuborilmadi!');
-    }
-  };
-
-  const handleCopyLink = () => {
-    playClickSound();
-    navigator.clipboard.writeText(generatedLink);
-    setCopiedLink(true);
-    onShowToast?.('Maxsus havola nusxalandi! Telegramda yuborishingiz mumkin.');
-    setTimeout(() => setCopiedLink(false), 2500);
-  };
-
-  // Review management actions
   const handleAddNewReview = (e) => {
     e.preventDefault();
     if (!newRevName.trim()) {
@@ -248,7 +196,7 @@ const AdminTrackerModal = ({ isOpen, onClose, onShowToast }) => {
                 }`}
               >
                 <Smartphone className="w-4 h-4 text-[#e60000]" />
-                <span>Tashriflar ({history.length})</span>
+                <span>Telegram va tarix</span>
               </button>
 
               <button
@@ -265,146 +213,14 @@ const AdminTrackerModal = ({ isOpen, onClose, onShowToast }) => {
             </div>
 
             {/* TAB 1: TASHRIFLAR JURNALI */}
-            {activeTab === 'visitors' && (
-              <div className="space-y-6 animate-fadeIn">
-                {/* Status & Test Bar */}
-                <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <div>
-                      <div className="text-xs font-mono text-white font-semibold flex items-center gap-2">
-                        <span>TELEGRAM BOT FAOL</span>
-                        <span className="text-[10px] text-zinc-500 font-normal">ID: 6325191171</span>
-                      </div>
-                      <p className="text-[11px] text-zinc-400">Har bir tashrif va baholash to'g'ridan-to'g'ri botingizga yuborilmoqda</p>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={handleTestBot}
-                    disabled={isTesting}
-                    className="px-3.5 py-2 bg-[#e60000] hover:bg-[#ff1a1a] disabled:opacity-50 text-white rounded-lg text-xs font-bold font-mono transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{isTesting ? 'Yuborilmoqda...' : 'Sinov Xabari'}</span>
-                  </button>
-                </div>
-
-                {/* Maxsus Shaxsiy Link Yaratgich */}
-                <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-3">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-zinc-200">
-                    <UserCheck className="w-4 h-4 text-[#e60000]" />
-                    <span>Shaxsiy Maxsus Havola (Ism yoki Username orqali bilish)</span>
-                  </div>
-                  <p className="text-xs text-zinc-400">
-                    Do'stingiz yoki mijozning ismini yozib havolani oling:
-                  </p>
-
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={targetName}
-                      onChange={(e) => {
-                        setTargetName(e.target.value);
-                        updateGeneratedLink(e.target.value);
-                      }}
-                      placeholder="Masalan: Sardor, HR_Kompaniya, @user..."
-                      className="flex-1 bg-[#14141a] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#e60000]"
-                    />
-                    <button
-                      onClick={handleCopyLink}
-                      className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
-                    >
-                      {copiedLink ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
-                      {copiedLink ? 'Nusxalandi' : 'Linkni olish'}
-                    </button>
-                  </div>
-
-                  <div className="bg-black/50 p-2.5 rounded-lg border border-white/5 font-mono text-[11px] text-[#e60000] break-all select-all">
-                    {generatedLink}
-                  </div>
-                </div>
-
-                {/* Mahalliy Tashriflar Tarixi */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="text-xs font-mono text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-[#e60000]" />
-                      <span>Oxirgi Tashriflar Jurnali ({history.length})</span>
-                    </div>
-                    
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={handleRefresh}
-                        className="text-xs text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
-                      >
-                        <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#e60000]' : ''}`} />
-                        <span>Yangilash</span>
-                      </button>
-
-                      {history.length > 0 && (
-                        <button
-                          onClick={handleClearHistory}
-                          className="text-xs text-zinc-500 hover:text-red-400 flex items-center gap-1 cursor-pointer transition-colors"
-                          title="Tarixni tozalash"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                          <span>Tozalash</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {history.length === 0 ? (
-                    <div className="text-center py-8 text-xs text-zinc-500 font-mono bg-black/30 rounded-lg border border-white/5">
-                      Hozircha saqlangan mahalliy tashriflar mavjud emas.
-                    </div>
-                  ) : (
-                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
-                      {history.map((item, idx) => (
-                        <div key={idx} className="p-3.5 bg-white/[0.02] border border-white/5 hover:border-white/15 rounded-lg text-xs font-mono flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors">
-                          <div className="space-y-1">
-                            <div className="text-white font-bold flex items-center gap-2 flex-wrap">
-                              <MapPin className="w-3.5 h-3.5 text-[#e60000] shrink-0" />
-                              <span>{item.geo?.city || 'Noma\'lum'}, {item.geo?.country || 'O\'zbekiston'}</span>
-                              
-                              {item.urlParams?.targetUser && (
-                                <span className="bg-[#e60000]/20 text-[#e60000] border border-[#e60000]/30 px-2 py-0.5 rounded text-[10px] font-semibold">
-                                  ⭐️ {item.urlParams.targetUser}
-                                </span>
-                              )}
-
-                              {item.tgUser?.username && item.tgUser.username !== 'Mavjud emas' && (
-                                <span className="bg-sky-500/10 text-sky-400 border border-sky-500/20 px-2 py-0.5 rounded text-[10px]">
-                                  {item.tgUser.username}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="text-zinc-400 text-[11px] flex items-center gap-2 flex-wrap">
-                              <span className="flex items-center gap-1 text-zinc-300">
-                                <Smartphone className="w-3 h-3 text-zinc-500" />
-                                {item.device?.device}
-                              </span>
-                              <span className="text-zinc-600">&bull;</span>
-                              <span>{item.device?.browser}</span>
-                              <span className="text-zinc-600">&bull;</span>
-                              <span className="text-zinc-500">IP: {item.geo?.ip}</span>
-                            </div>
-                          </div>
-
-                          <div className="text-zinc-500 text-[10px] sm:text-right shrink-0">
-                            {item.time}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* TAB 2: BAHOLAR BOSHQARUVI */}
+            {activeTab === 'visitors' && <div className="space-y-4 py-6">
+              <h3 className="font-bold">Telegram orqali aloqa</h3>
+              <p>{profileLink ? 'Bot havolasi sozlangan.' : 'Bot havolasi uchun hostingda VITE_PORTFOLIO_BOT_USERNAME kiriting.'}</p>
+              <p>Profil va kontaktlar mehmon tasdiqlagach egasining Telegram chatida ko‘rinadi.</p>
+              {profileLink && <a className="underline" href={profileLink} target="_blank" rel="noreferrer">Botni ochish</a>}
+              <p>Bu brauzerdagi eski tashrif yozuvlari: {history.length}</p>
+              {history.length > 0 && <button onClick={handleClearHistory}>Eski tarixni tozalash</button>}
+            </div>}
             {activeTab === 'reviews' && (
               <div className="space-y-5 animate-fadeIn">
                 

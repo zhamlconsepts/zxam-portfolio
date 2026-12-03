@@ -1,3 +1,4 @@
+import { profileLink } from '../utils/visitorTracker';
 import React, { useState } from 'react';
 import { Copy, Check, ArrowUpRight, Send, MapPin, Mail, Phone, Star } from 'lucide-react';
 import { TelegramIcon, GithubIcon } from './Icons';
@@ -238,6 +239,7 @@ const Contact = ({ onShowToast, onOpenRating, t }) => {
               <span className="text-zinc-500">[ ENCRYPTED DIRECT TELEGRAM ]</span>
             </div>
 
+            {profileLink && <aside className="mb-8 border-l-2 border-[#e60000] pl-4"><a className="font-bold underline" href={profileLink} target="_blank" rel="noreferrer">Telegram profilimni ulashish</a><p className="mt-2 text-sm text-zinc-300">Botda ism, username va profil rasmini Jamshidga yuborishingiz mumkin. Telefon raqami uchun alohida tasdiq so‘raladi.</p></aside>}
             <form onSubmit={handleSubmit} className="space-y-8">
               <div>
                 <label className="block font-mono text-xs uppercase tracking-widest text-zinc-400 mb-2">

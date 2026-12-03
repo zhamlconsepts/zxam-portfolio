@@ -23,7 +23,6 @@ import { translations } from './utils/translations';
 import { initScrollAnimations } from './utils/animations';
 import { initScrollBuild } from './utils/scrollBuild';
 import { initAudioContext } from './utils/audio';
-import { trackVisitor } from './utils/visitorTracker';
 
 function App() {
   const [introReady, setIntroReady] = useState(false);
@@ -35,15 +34,15 @@ function App() {
   const [ratingModalOpen, setRatingModalOpen] = useState(false);
   const [reviewsVersion, setReviewsVersion] = useState(0);
   const [toast, setToast] = useState({ visible: false, message: '' });
-  const [scrollProgress, setScrollProgress] = useState(0);
 
   const lenisRef = useRef(null);
+  const scrollBarRef = useRef(null);
 
   const t = translations[lang] || translations.uz;
 
-  // Auto visitor tracking to Telegram Bot
+  // Remove legacy client-side credentials.
   useEffect(() => {
-    trackVisitor();
+    try { localStorage.removeItem('zxam_tg_bot_token'); localStorage.removeItem('zxam_tg_chat_id'); } catch { /* Storage may be disabled. */ }
 
     // Check if opened with ?admin=zxam or ?admin=true
     const params = new URLSearchParams(window.location.search);
@@ -90,13 +89,18 @@ function App() {
       lenisRef.current = lenis;
     }
 
+    let scrollRaf = 0;
     const onScroll = () => {
-      const scrollY = window.scrollY;
-      const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
-
-      if (totalHeight > 0) {
-        setScrollProgress((scrollY / totalHeight) * 100);
-      }
+      if (scrollRaf) return;
+      scrollRaf = requestAnimationFrame(() => {
+        scrollRaf = 0;
+        const scrollY = window.scrollY;
+        const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = totalHeight > 0 ? Math.max(0, Math.min(1, scrollY / totalHeight)) : 0;
+        if (scrollBarRef.current) {
+          scrollBarRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
+        }
+      });
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -144,6 +148,7 @@ function App() {
 
     return () => {
       clearTimeout(keyBufferTimer);
+      cancelAnimationFrame(scrollRaf);
       lenis?.destroy();
       lenisRef.current = null;
       window.removeEventListener('pointerdown', handleFirstGesture);
@@ -180,10 +185,11 @@ function App() {
       inert={!introReady}
       className="relative min-h-screen bg-[#08080a] text-[#ffffff] overflow-x-hidden selection:bg-[#e60000] selection:text-[#ffffff] transition-colors duration-700"
     >
-      {/* Scroll Progress Bar at very top */}
+      {/* Scroll Progress Bar at very top (GPU scaleX, zero React re-renders) */}
       <div
-        className="fixed top-0 left-0 right-0 h-[2.5px] z-50 transition-all duration-75 pointer-events-none bg-[#e60000] shadow-[0_0_12px_rgba(230,0,0,0.8)]"
-        style={{ width: `${scrollProgress}%` }}
+        ref={scrollBarRef}
+        className="fixed top-0 left-0 right-0 h-[2.5px] z-50 pointer-events-none bg-[#e60000] shadow-[0_0_12px_rgba(230,0,0,0.8)] origin-left will-change-transform"
+        style={{ transform: 'scaleX(0)' }}
         aria-hidden="true"
       />
 

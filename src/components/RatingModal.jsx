@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { X, Star, Heart, ThumbsUp, Sparkles, Send, Check, MessageSquare, ShieldCheck, CheckCircle2, Edit3, PlusCircle } from 'lucide-react';
-import { sendTelegramNotification } from '../utils/visitorTracker';
 import { playClickSound, playSuccessSound } from '../utils/audio';
 import { hasUserVoted, getUserReview, saveUserReview } from '../utils/reviewsData';
 
@@ -113,8 +112,6 @@ const RatingModal = ({ isOpen, onClose, onShowToast, onReviewSubmitted, lang = '
     setIsSubmitting(true);
 
     const activeRating = rating || 5;
-    const starsString = '⭐️'.repeat(activeRating);
-    const timeString = new Date().toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent' });
 
     // 1. Mahalliy xotiraga (va sayt pastidagi ro'yxatga) doimiy saqlash
     const savedReview = saveUserReview({
@@ -124,23 +121,11 @@ const RatingModal = ({ isOpen, onClose, onShowToast, onReviewSubmitted, lang = '
       comment: comment.trim(),
     });
 
-    // 2. Telegram Botga to'liq formatlangan hisobot yuborish
-    let message = `🌟 <b>YANGI PORTFOLIO BAHOSI!</b> 🌟\n\n`;
-    message += `👤 <b>Baholovchi:</b> ⭐️ <b>${visitorName.trim() || 'Mehmon'}</b>\n`;
-    message += `⭐️ <b>Baho:</b> ${starsString} (${activeRating} / 5 - ${RATING_LABELS[activeRating]})\n`;
-    
-    if (selectedTags.length > 0) {
-      message += `🏷 <b>Taassurotlar:</b> ${selectedTags.join(', ')}\n`;
-    }
-
-    if (comment.trim()) {
-      message += `💬 <b>Fikr / Izoh:</b>\n<i>"${comment.trim()}"</i>\n`;
-    }
-
-    message += `\n🕒 <b>Vaqt:</b> ${timeString} (Toshkent vaqti)\n`;
-    message += `🌐 <b>Sayt:</b> https://zxam-portfolio.vercel.app/`;
-
-    await sendTelegramNotification(message);
+    let delivered = false;
+    try {
+      const response = await fetch('/api/review', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:visitorName, rating:activeRating, comment, tags:selectedTags})});
+      delivered = response.ok && (await response.json()).ok;
+    } catch { /* The local review remains available offline. */ }
 
     setIsSubmitting(false);
     setJustSubmitted(true);
@@ -149,7 +134,7 @@ const RatingModal = ({ isOpen, onClose, onShowToast, onReviewSubmitted, lang = '
     setExistingReview(savedReview);
 
     onReviewSubmitted?.(savedReview);
-    onShowToast?.('⭐️ Katta rahmat! Bahoyingiz saytda saqlandi va yetkazildi.');
+    onShowToast?.(delivered ? 'Baho saqlandi va Jamshidga yetkazildi.' : 'Baho shu brauzerda saqlandi.');
   };
 
   return (
@@ -424,7 +409,7 @@ const RatingModal = ({ isOpen, onClose, onShowToast, onReviewSubmitted, lang = '
             {/* Note: Saved in LocalStorage & Telegram */}
             <div className="flex items-center gap-2 text-[11px] font-mono text-emerald-400/90">
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Bahoingiz saytda (localStorage) va Telegram botda darhol saqlanadi.</span>
+              <span>Baho shu brauzerda saqlanadi. Yuborish tugmasi fikringizni Jamshidga ham yuboradi.</span>
             </div>
 
             {/* Submit & Cancel Buttons */}

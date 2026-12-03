@@ -3,6 +3,24 @@ import { X, ExternalLink, Printer } from 'lucide-react';
 import { GithubIcon } from './Icons';
 import { playClickSound } from '../utils/audio';
 
+function ProjectImage({ project, lang }) {
+  const [zoom, setZoom] = React.useState(false);
+  const labels = { uz: ['Kattalashtirish', 'Asl o‘lcham'], en: ['Zoom in', 'Reset zoom'], ru: ['Увеличить', 'Исходный размер'] };
+  const label = (labels[lang] || labels.uz)[Number(zoom)];
+  function aim(event) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty('--focus-x', (event.clientX - rect.left) / rect.width * 100 + '%');
+    event.currentTarget.style.setProperty('--focus-y', (event.clientY - rect.top) / rect.height * 100 + '%');
+  }
+  return <button className="folio-photo" aria-label={label} aria-pressed={zoom}
+    onPointerDown={aim} onPointerMove={zoom ? aim : undefined} onClick={() => setZoom(!zoom)}>
+    <img src={project.image} alt={project.title} className="w-full max-h-[420px] object-cover object-top" />
+    <span aria-hidden="true" className="folio-tiles">{Array.from({length:12}, (_,i) =>
+      <i key={i} style={{animationDelay: ((i * 7) % 12) * 29 + 'ms'}} />)}</span>
+    <span className="folio-zoom-label">{label}</span>
+  </button>;
+}
+
 export const ProjectModal = ({ project, onClose, lang, t }) => {
   if (!project) return null;
 
@@ -24,7 +42,7 @@ export const ProjectModal = ({ project, onClose, lang, t }) => {
 
       <div
         data-lenis-prevent="true"
-        className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-[#0b0b0b] border border-[#ffffff]/20 shadow-[0_25px_60px_rgba(0,0,0,0.95)] z-20 p-6 sm:p-10 animate-modal-zoom custom-scrollbar font-mono text-xs overscroll-contain touch-pan-y"
+        className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-[#0b0b0b] border border-[#ffffff]/20 shadow-[0_25px_60px_rgba(0,0,0,0.95)] z-20 p-6 sm:p-10 project-folio-open custom-scrollbar font-mono text-xs overscroll-contain touch-pan-y"
       >
         {/* Close Button */}
         <button
@@ -40,11 +58,7 @@ export const ProjectModal = ({ project, onClose, lang, t }) => {
 
         {/* Modal Image */}
         <div className="relative border border-[#ffffff]/15 mb-8 overflow-hidden">
-          <img
-            src={project.image}
-            alt={project.title}
-            className="w-full h-auto max-h-[420px] object-cover object-top filter contrast-105"
-          />
+          <ProjectImage key={project.idx} project={project} lang={lang} />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0b] via-transparent to-transparent opacity-60 pointer-events-none" />
           <div className="absolute bottom-4 left-4 font-mono text-xs uppercase tracking-widest bg-[#0b0b0b] text-[#ffffff] px-3.5 py-1.5 border border-[#ffffff]/20">
             // {project.tag}

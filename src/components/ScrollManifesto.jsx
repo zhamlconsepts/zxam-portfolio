@@ -122,8 +122,11 @@ const ScrollManifesto = ({ lang }) => {
       id="manifesto"
       className="dark-focus-section relative py-20 sm:py-32 lg:py-48 bg-[#000000] text-white transition-colors duration-700 overflow-hidden border-y border-white/10 select-none"
     >
-      {/* Focused ambient central spotlight */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[750px] h-[750px] bg-[#e60000]/6 rounded-full blur-[180px] pointer-events-none" />
+      {/* Focused ambient central spotlight (radial-gradient for 0ms mobile GPU cost) */}
+      <div
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] sm:w-[820px] h-[520px] sm:h-[820px] rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(230,0,0,0.08) 0%, rgba(230,0,0,0) 68%)' }}
+      />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-10 lg:px-14 relative z-10">
         

@@ -25,6 +25,7 @@ const InteractiveDotImage = ({
   hoverBadgeText = 'DOTS // SCATTERING',
   objectPosition = 'center center',
   ready = true,
+  dotsOnly = false,
 }) => {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
@@ -36,7 +37,7 @@ const InteractiveDotImage = ({
   useEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
-    if (!container || !canvas || !src) return;
+    if (!ready || !container || !canvas || !src) return;
 
     const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
@@ -67,12 +68,12 @@ const InteractiveDotImage = ({
     const shockwaves = [];
     let rafId = 0;
     let isRunning = false;
-    let introGatherStart = null;
+    let assembled = false;
 
     const buildParticles = () => {
       if (!imgLoaded || cssW < 20 || cssH < 20) return;
 
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = isMobile ? Math.min(window.devicePixelRatio || 1, 1.35) : Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(cssW * dpr);
       canvas.height = Math.round(cssH * dpr);
 
@@ -95,8 +96,8 @@ const InteractiveDotImage = ({
       baseCtx.clearRect(0, 0, baseCanvas.width, baseCanvas.height);
       baseCtx.drawImage(img, sx, sy, sw, sh, 0, 0, baseCanvas.width, baseCanvas.height);
 
-      // Sample ~7,500 (desktop) or ~3,600 (mobile) full-background dots
-      const targetCols = isMobile ? 56 : 88;
+      // Sample ~7,500 (desktop) or ~2,300 (mobile) full-background dots
+      const targetCols = dotsOnly ? (isMobile ? 70 : 106) : (isMobile ? 42 : 88);
       const step = Math.max(3, Math.floor(baseCanvas.width / targetCols));
       cellSizePx = step;
 
@@ -115,11 +116,12 @@ const InteractiveDotImage = ({
           const qr = Math.min(255, Math.round(r / 32) * 32);
           const qg = Math.min(255, Math.round(g / 32) * 32);
           const qb = Math.min(255, Math.round(b / 32) * 32);
-          const key = (qr << 16) | (qg << 8) | qb;
+          const tone = Math.round((0.2126 * r + 0.7152 * g + 0.0722 * b) / 12) * 12;
+          const key = dotsOnly ? tone : (qr << 16) | (qg << 8) | qb;
           let bIdx = bMap.get(key);
           if (bIdx === undefined) {
             bIdx = bucketColors.length;
-            bucketColors.push([qr, qg, qb]);
+            bucketColors.push(dotsOnly ? [tone, tone, Math.min(255, tone + 2)] : [qr, qg, qb]);
             bMap.set(key, bIdx);
           }
 
@@ -139,6 +141,21 @@ const InteractiveDotImage = ({
         }
       }
       bucketArrays = bucketColors.map(() => []);
+      if (dotsOnly) {
+        baseCtx.clearRect(0, 0, baseCanvas.width, baseCanvas.height);
+        for (const dot of particles) {
+          baseCtx.fillStyle = 'rgb(' + bucketColors[dot.bucketIdx].join(',') + ')';
+          baseCtx.beginPath();
+          baseCtx.arc(dot.hx, dot.hy, step * 0.45, 0, TAU);
+          baseCtx.fill();
+          if (!assembled && !reducedMotion) {
+            dot.ox = Math.cos(dot.randAngle) * cssW * 0.52;
+            dot.oy = Math.sin(dot.randAngle) * cssH * 0.45;
+          }
+        }
+        if (!assembled && !reducedMotion) startLoop();
+        assembled = true;
+      }
       drawStaticFrame();
     };
 
@@ -150,7 +167,7 @@ const InteractiveDotImage = ({
     };
 
     const startLoop = () => {
-      if (isRunning || destroyed) return;
+      if (isRunning || destroyed || !imgLoaded || reducedMotion) return;
       isRunning = true;
       rafId = requestAnimationFrame(tick);
     };
@@ -162,9 +179,7 @@ const InteractiveDotImage = ({
         return;
       }
 
-      if (ready && introGatherStart === null) {
-        introGatherStart = now;
-      }
+
 
       const repelRadius = isMobile ? 76 : 118;
       const repelRadiusSq = repelRadius * repelRadius;
@@ -238,15 +253,16 @@ const InteractiveDotImage = ({
         p.heat *= 0.92;
 
         const dispSq = p.ox * p.ox + p.oy * p.oy;
-        if (dispSq > 0.35 || p.heat > 0.04) {
-          anyActive = true;
+        const displaced = dispSq > 0.35 || p.heat > 0.04;
+        if (dotsOnly || displaced) {
+          if (displaced) anyActive = true;
           const px = p.hx + p.ox;
           const py = p.hy + p.oy;
           const disp = Math.sqrt(dispSq);
-          const r = clamp(cellSizePx * 0.52 + Math.min(2.2, disp * 0.03) + p.heat * 1.1, 1.3, 4.4);
+          const r = dotsOnly ? cellSizePx * 0.45 : clamp(cellSizePx * 0.52 + Math.min(2.2, disp * 0.03) + p.heat * 1.1, 1.3, 4.4);
 
           // Punch home cell from underlying crisp photo so scattered dots visibly leave behind dark void
-          if (disp > 2.2) {
+          if (!dotsOnly && disp > 2.2) {
             holeDots.push(p.hx, p.hy, cellSizePx * 0.88);
           }
 
@@ -262,9 +278,9 @@ const InteractiveDotImage = ({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, cssW, cssH);
       ctx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(baseCanvas, 0, 0, cssW, cssH);
+      if (!dotsOnly) ctx.drawImage(baseCanvas, 0, 0, cssW, cssH);
 
-      if (pointer.active || holeDots.length > 0) {
+      if (!dotsOnly && (pointer.active || holeDots.length > 0)) {
         ctx.save();
         ctx.globalCompositeOperation = 'destination-out';
 
@@ -310,12 +326,18 @@ const InteractiveDotImage = ({
         ctx.fill();
       }
 
-      // Draw laser-red energy sparks
+      // Draw laser-red energy sparks (fast concentric glow on mobile, zero slow shadowBlur)
       if (redBucket.length) {
-        ctx.save();
+        ctx.fillStyle = 'rgba(230, 0, 0, 0.3)';
+        ctx.beginPath();
+        for (let i = 0; i < redBucket.length; i += 3) {
+          const x = redBucket[i], y = redBucket[i + 1], r = redBucket[i + 2] * 1.85;
+          ctx.moveTo(x + r, y);
+          ctx.arc(x, y, r, 0, TAU);
+        }
+        ctx.fill();
+
         ctx.fillStyle = '#e60000';
-        ctx.shadowColor = 'rgba(230, 0, 0, 0.9)';
-        ctx.shadowBlur = 9;
         ctx.beginPath();
         for (let i = 0; i < redBucket.length; i += 3) {
           const x = redBucket[i], y = redBucket[i + 1], r = redBucket[i + 2];
@@ -323,7 +345,6 @@ const InteractiveDotImage = ({
           ctx.arc(x, y, r, 0, TAU);
         }
         ctx.fill();
-        ctx.restore();
       }
 
       if (anyActive) {
@@ -341,12 +362,33 @@ const InteractiveDotImage = ({
       if (imgLoaded) buildParticles();
     };
 
-    img.onload = () => {
-      if (destroyed) return;
-      imgLoaded = true;
-      resize();
+    let startedLoad = false;
+    const loadImage = () => {
+      if (startedLoad || destroyed) return;
+      startedLoad = true;
+      img.onload = () => {
+        if (destroyed) return;
+        imgLoaded = true;
+        resize();
+      };
+      img.src = src;
     };
-    img.src = src;
+
+    let io = null;
+    if ('IntersectionObserver' in window) {
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            loadImage();
+            io?.disconnect();
+          }
+        },
+        { rootMargin: dotsOnly ? '0px' : '450px 0px' }
+      );
+      io.observe(container);
+    } else {
+      loadImage();
+    }
 
     const ro = new ResizeObserver(resize);
     ro.observe(container);
@@ -402,9 +444,38 @@ const InteractiveDotImage = ({
     container.addEventListener('pointerup', onPointerUpOrCancel);
     container.addEventListener('pointercancel', onPointerUpOrCancel);
 
+    // A finger scrolling past a photo sweeps the same particle field as a mouse.
+    let releaseTimer = 0;
+    function scrollHover() {
+      if (!imgLoaded) return;
+      const bounds = canvas.getBoundingClientRect();
+      pointer.x = bounds.width * 0.5;
+      pointer.y = clamp(window.innerHeight * 0.52 - bounds.top, 0, bounds.height);
+      pointer.active = true;
+      setIsHovered(true);
+      startLoop();
+      clearTimeout(releaseTimer);
+      releaseTimer = window.setTimeout(() => {
+        pointer.active = false;
+        setIsHovered(false);
+        startLoop();
+      }, 140);
+    }
+    const touchVisibility = isTouchDevice && !reducedMotion && window.IntersectionObserver
+      ? new IntersectionObserver(([entry]) => {
+          if (entry.isIntersecting) window.addEventListener('scroll', scrollHover, { passive: true });
+          else window.removeEventListener('scroll', scrollHover);
+        }, { rootMargin: '-25% 0px -25% 0px' })
+      : null;
+    touchVisibility?.observe(container);
+
     return () => {
+      clearTimeout(releaseTimer);
+      touchVisibility?.disconnect();
+      window.removeEventListener('scroll', scrollHover);
       destroyed = true;
       cancelAnimationFrame(rafId);
+      io?.disconnect();
       ro.disconnect();
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerleave', onPointerLeave);
@@ -412,7 +483,7 @@ const InteractiveDotImage = ({
       container.removeEventListener('pointerup', onPointerUpOrCancel);
       container.removeEventListener('pointercancel', onPointerUpOrCancel);
     };
-  }, [src, objectPosition, ready]);
+  }, [src, objectPosition, ready, dotsOnly, isTouchDevice]);
 
   return (
     <div

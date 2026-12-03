@@ -63,8 +63,11 @@ const ReviewsSection = ({ onOpenRating, reviewsVersion }) => {
 
         {/* Rating Metrics & Call to Action Banner */}
         <div data-build="ui" className="mb-12 p-6 sm:p-8 rounded-2xl bg-[#0c0c12] border border-white/15 relative overflow-hidden shadow-2xl">
-          {/* Subtle Red/Amber Ambient Glow */}
-          <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-gradient-to-br from-[#e60000]/10 via-amber-500/10 to-transparent blur-3xl pointer-events-none" />
+          {/* Subtle Red/Amber Ambient Glow (radial-gradient for 0ms mobile GPU cost) */}
+          <div
+            className="absolute -top-24 -right-24 w-80 h-80 rounded-full pointer-events-none"
+            style={{ background: 'radial-gradient(circle, rgba(230,0,0,0.12) 0%, rgba(245,158,11,0.08) 45%, transparent 72%)' }}
+          />
 
           <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             

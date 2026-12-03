@@ -35,7 +35,36 @@ html.portfolio-intro-active {
   justify-content: center;
   width: min(92vw, 1100px);
   min-height: 220px;
+  transition: transform 780ms cubic-bezier(.2,.75,.15,1);
 }
+
+.wordmark-intro__stage--signed { transform: translateY(min(15svh, 7.5rem)); }
+.intro-portrait {
+  position: absolute;
+  width: min(70vw, 44svh, 24rem);
+  aspect-ratio: 3 / 4;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.intro-portrait span {
+  position: absolute;
+  inset: 0;
+  background: url('/assets/jamshid-stipple.webp') center / contain no-repeat;
+  mask-image: linear-gradient(90deg, black 50%, transparent 50%), linear-gradient(black 50%, transparent 50%);
+  mask-size: 6px 6px;
+  mask-position: var(--tile-x, 0px) var(--tile-y, 0px);
+  mask-composite: intersect;
+  opacity: 0;
+  transform: translate(var(--from-x, -12%), var(--from-y, -16%)) scale(1.22);
+  transition: transform 870ms cubic-bezier(.13,.8,.2,1), opacity 480ms ease;
+}
+.intro-portrait span:nth-child(2) { --tile-x: 3px; --from-x: 16%; --from-y: -8%; }
+.intro-portrait span:nth-child(3) { --tile-y: 3px; --from-x: -10%; --from-y: 18%; }
+.intro-portrait span:nth-child(4) { --tile-x: 3px; --tile-y: 3px; --from-x: 14%; --from-y: 12%; }
+.intro-portrait--formed span { opacity: .92; transform: none; }
 
 /* Stage 1: Luminous Dot (.) -> Exclamation (!) */
 .wordmark-intro__spark {
@@ -207,4 +236,9 @@ html.portfolio-intro-active {
 
 @media (prefers-reduced-motion: reduce) {
   .wordmark-intro { display: none; transition: none; }
+}
+.wordmark-intro__char--locked {
+  background-image: radial-gradient(circle, #fff 0 49%, transparent 65%);
+  background-size: clamp(2px,.29vw,4px) clamp(2px,.29vw,4px);
+  filter: none;
 }

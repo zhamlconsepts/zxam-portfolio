@@ -26,7 +26,11 @@ const LiquidInkBackground = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const isMobile = typeof window !== 'undefined' &&
+      (window.matchMedia('(hover: none) and (pointer: coarse)').matches || window.innerWidth < 768);
+
+    const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const fboScale = isMobile ? 0.45 : 0.75;
     let width = (canvas.width = Math.floor(window.innerWidth * dpr));
     let height = (canvas.height = Math.floor(window.innerHeight * dpr));
     let cssWidth = window.innerWidth;
@@ -173,8 +177,8 @@ const LiquidInkBackground = () => {
     const vertexArray = new Float32Array(BUFFER_CAPACITY * 6 * 6);
     const dropBuffer = gl.createBuffer();
 
-    let fboWidth = Math.floor(width * 0.75);
-    let fboHeight = Math.floor(height * 0.75);
+    let fboWidth = Math.max(64, Math.floor(width * fboScale));
+    let fboHeight = Math.max(64, Math.floor(height * fboScale));
 
     function createDensityFBO(w, h) {
       const texture = gl.createTexture();
@@ -196,13 +200,13 @@ const LiquidInkBackground = () => {
     let densityFBO = createDensityFBO(fboWidth, fboHeight);
 
     const onResize = () => {
-      const newDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const newDpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       width = canvas.width = Math.floor(window.innerWidth * newDpr);
       height = canvas.height = Math.floor(window.innerHeight * newDpr);
       cssWidth = window.innerWidth;
       cssHeight = window.innerHeight;
-      fboWidth = Math.floor(width * 0.75);
-      fboHeight = Math.floor(height * 0.75);
+      fboWidth = Math.max(64, Math.floor(width * fboScale));
+      fboHeight = Math.max(64, Math.floor(height * fboScale));
       densityFBO = createDensityFBO(fboWidth, fboHeight);
     };
     window.addEventListener('resize', onResize);
@@ -210,10 +214,7 @@ const LiquidInkBackground = () => {
     // Active drops pool managed by GSAP
     const drops = [];
 
-    const isMobile = typeof window !== 'undefined' && 
-      (window.matchMedia('(hover: none) and (pointer: coarse)').matches || window.innerWidth < 768);
-
-    const MAX_DROPS = isMobile ? 20 : 80;
+    const MAX_DROPS = isMobile ? 12 : 80;
 
     let lastDocX = null;
     let lastDocY = null;
@@ -350,6 +351,7 @@ const LiquidInkBackground = () => {
         lastDocY = docY;
         lastTime = now;
         spawnDrippingCluster(docX, docY, isTouch ? 45 : 70, 0, 0, isTouch);
+        ensureLoop();
         return;
       }
 
@@ -358,10 +360,11 @@ const LiquidInkBackground = () => {
       const dist = Math.hypot(dx, dy);
       const dt = Math.max(1, now - lastTime);
 
-      const minDist = isTouch ? 24 : 15;
-      const minDt = isTouch ? 80 : 65;
+      const minDist = isTouch ? 36 : 15;
+      const minDt = isTouch ? 120 : 65;
 
       if (dist < minDist && !isForced && dt < minDt) return;
+      ensureLoop();
 
       const speed = dist / dt; // px/ms
       const baseRadius = isTouch
@@ -412,11 +415,17 @@ const LiquidInkBackground = () => {
       [1, 1]
     ];
 
-    let animId;
+    let animId = 0;
+    let isLoopRunning = false;
+
+    const ensureLoop = () => {
+      if (!isLoopRunning) {
+        isLoopRunning = true;
+        animId = requestAnimationFrame(render);
+      }
+    };
 
     const render = (time) => {
-      animId = requestAnimationFrame(render);
-
       const scrollY = window.scrollY || window.pageYOffset || 0;
 
       if (drops.length === 0) {
@@ -424,8 +433,11 @@ const LiquidInkBackground = () => {
         gl.viewport(0, 0, width, height);
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
+        isLoopRunning = false;
         return;
       }
+
+      animId = requestAnimationFrame(render);
 
       // PASS 1: Accumulate Dripping Metaballs into densityFBO
       gl.bindFramebuffer(gl.FRAMEBUFFER, densityFBO.fbo);
@@ -526,8 +538,6 @@ const LiquidInkBackground = () => {
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
-
-    animId = requestAnimationFrame(render);
 
     return () => {
       cancelAnimationFrame(animId);

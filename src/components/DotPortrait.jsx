@@ -25,6 +25,7 @@ const DotPortrait = ({ introReady = true }) => {
         badgeText="ZXAM // HOVER DOTS"
         hoverBadgeText="DOTS // SCATTERING"
         objectPosition="center center"
+        dotsOnly
         ready={introReady}
       />
     </div>

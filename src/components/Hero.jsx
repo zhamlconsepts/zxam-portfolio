@@ -75,9 +75,15 @@ const Hero = ({ introReady = true, onOpenCV, t }) => {
       id="hero"
       className="relative min-h-screen pt-24 sm:pt-28 lg:pt-32 pb-16 lg:pb-24 flex items-center justify-center overflow-hidden"
     >
-      {/* Subtle ambient lighting glows */}
-      <div className="absolute top-1/4 left-1/4 w-[280px] sm:w-[500px] h-[280px] sm:h-[500px] bg-[#e60000]/10 rounded-full blur-[100px] sm:blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-10 right-1/4 w-[300px] sm:w-[600px] h-[300px] sm:h-[600px] bg-white/[0.02] rounded-full blur-[120px] sm:blur-[160px] pointer-events-none" />
+      {/* Subtle ambient lighting glows (radial-gradient for 0ms mobile GPU cost) */}
+      <div
+        className="absolute top-1/4 left-1/4 w-[320px] sm:w-[560px] h-[320px] sm:h-[560px] rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(230,0,0,0.11) 0%, rgba(230,0,0,0) 70%)' }}
+      />
+      <div
+        className="absolute bottom-10 right-1/4 w-[340px] sm:w-[640px] h-[340px] sm:h-[640px] rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 70%)' }}
+      />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 w-full relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 xl:gap-12 items-center">
@@ -209,7 +215,10 @@ const Hero = ({ introReady = true, onOpenCV, t }) => {
           {/* Right Column: 100% Dot-Assembled Portrait + Red "ZXAM" Typography */}
           <div className="hero-portrait-entry lg:col-span-5 xl:col-span-5 relative flex flex-col justify-center items-center z-10 w-full">
             {/* Ambient backlight */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 sm:w-80 sm:h-80 lg:w-[380px] lg:h-[380px] rounded-full bg-[#e60000]/20 blur-[100px] pointer-events-none" />
+            <div
+              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 sm:w-96 sm:h-96 lg:w-[440px] lg:h-[440px] rounded-full pointer-events-none"
+              style={{ background: 'radial-gradient(circle, rgba(230,0,0,0.2) 0%, rgba(230,0,0,0) 68%)' }}
+            />
 
             <DotPortrait introReady={introReady} />
 

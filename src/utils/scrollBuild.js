@@ -14,22 +14,6 @@ const BUILD_SELECTORS = [
   '[data-build]',
 ].join(',');
 
-// Specialized pool: half are I-beam text-writing cursors, half are layout/align pointer cursors
-const AGENT_POOL = [
-  { role: 'TYPE', kind: 'type', action: 'TYPING' },
-  { role: 'UI', kind: 'align', action: 'ALIGNING' },
-  { role: 'COPY', kind: 'type', action: 'WRITING' },
-  { role: 'GRID', kind: 'align', action: 'LAYOUT' },
-  { role: 'CODE', kind: 'type', action: 'CODING' },
-  { role: 'MEDIA', kind: 'align', action: 'DOTS' },
-  { role: 'DOM', kind: 'type', action: 'TEXT' },
-  { role: 'CSS', kind: 'align', action: 'STYLING' },
-  { role: 'COPY', kind: 'type', action: 'EDITING' },
-  { role: 'ALIGN', kind: 'align', action: 'SNAPPING' },
-  { role: 'CODE', kind: 'type', action: 'SYNTAX' },
-  { role: 'DOTS', kind: 'align', action: 'RENDER' },
-];
-
 function classifyElement(element) {
   const custom = element.getAttribute('data-build');
   if (custom === 'media' || element.matches('.hero-portrait-entry') || element.querySelector('canvas, img')) {
@@ -64,406 +48,176 @@ function createArrowSvg() {
   return svg;
 }
 
-function edgeParkPos(idx, w, h) {
-  const side = idx % 4;
-  if (side === 0) return { x: -120, y: h * (0.18 + ((idx * 17) % 65) / 100) };
-  if (side === 1) return { x: w + 45, y: h * (0.2 + ((idx * 23) % 62) / 100) };
-  if (side === 2) return { x: w * (0.15 + ((idx * 19) % 70) / 100), y: -65 };
-  return { x: w * (0.15 + ((idx * 21) % 70) / 100), y: h + 55 };
-}
 
-function drawSelection(layer, bounds, role, kind, delay, duration) {
-  const frame = document.createElement('div');
-  frame.className = 'build-selection';
-  frame.dataset.role = role;
-  frame.dataset.kind = kind;
-
-  const compact = window.innerWidth < 768;
-  const pad = compact ? 2 : 5;
-  const left = Math.max(4, Math.min(window.innerWidth - 36, bounds.left + window.scrollX - pad));
-  const top = Math.max(4, bounds.top + window.scrollY - pad);
-  const width = Math.min(window.innerWidth - left - 6, bounds.width + pad * 2);
-  const height = bounds.height + pad * 2;
-
-  frame.style.left = `${left}px`;
-  frame.style.top = `${top}px`;
-  frame.style.width = `${Math.max(28, width)}px`;
-  frame.style.height = `${Math.max(20, height)}px`;
-  frame.style.setProperty('--build-delay', `${delay}ms`);
-  frame.style.setProperty('--build-duration', `${duration}ms`);
-  frame.style.setProperty('--frame-w', `${Math.max(40, width - 12)}px`);
-  frame.style.setProperty('--frame-h', `${Math.max(20, height - 16)}px`);
-
-  if (compact || bounds.top < 88 || bounds.right > window.innerWidth - 96) {
-    frame.dataset.insetLabel = '';
+// Keep the original text nodes, line breaks, accessibility tree and React ownership.
+// A live Range covers only the letters the writer has yet to reach.
+function textWriter(target, highlight) {
+  if (!highlight) return null;
+  const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+  const spans = [];
+  let length = 0;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (!node.data.trim() || !node.parentElement.getClientRects().length) continue;
+    spans.push({ node, start: length });
+    length += node.length;
   }
-
-  // Progress bar along bottom edge
-  const prog = document.createElement('span');
-  prog.className = 'build-progress';
-  frame.appendChild(prog);
-
-  // 4 Corner resize handles
-  ['tl', 'tr', 'bl', 'br'].forEach((corner) => {
-    const c = document.createElement('span');
-    c.className = `build-corner build-corner--${corner}`;
-    frame.appendChild(c);
-  });
-
-  // Status badge with real pixel dimensions
-  const tag = document.createElement('span');
-  tag.className = 'build-tag';
-  const dot = document.createElement('span');
-  dot.className = 'build-tag-dot';
-  const label = document.createElement('span');
-  label.textContent = kind === 'type' ? `${role} // WRITING` : `${role} // ALIGNING`;
-  const dim = document.createElement('span');
-  dim.className = 'build-tag-dim';
-  dim.textContent = `${Math.round(bounds.width)}×${Math.round(bounds.height)}`;
-  tag.append(dot, label, dim);
-  frame.appendChild(tag);
-
-  // Blinking typing caret inside typing frames
-  if (kind === 'type') {
-    const caret = document.createElement('span');
-    caret.className = 'build-caret';
-    frame.appendChild(caret);
-  }
-
-  layer.appendChild(frame);
-  return frame;
-}
-
-/**
- * Collaborative Edge-Exiting Agentic Scroll-Build System:
- * - Agents enter from screen edges on scroll (both DOWN and UP),
- *   divide visible elements among themselves, type text / drag-align layout boxes,
- *   and cleanly exit off the screen edges once finished (no idle orbiting).
- */
-export function initScrollBuild(root) {
-  if (!root || !('IntersectionObserver' in window) || !Element.prototype.animate) {
-    return () => {};
-  }
-
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (reducedMotion.matches) return () => {};
-
-  const compact = window.innerWidth < 768;
-
-  const layer = document.createElement('div');
-  layer.className = 'build-overlay';
-  layer.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(layer);
-
-  const swarmLayer = document.createElement('div');
-  swarmLayer.className = 'build-swarm';
-  swarmLayer.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(swarmLayer);
-
-  const pool = compact ? AGENT_POOL.slice(0, 6) : AGENT_POOL;
-  const agents = pool.map((spec, idx) => {
-    const el = document.createElement('div');
-    el.className = 'swarm-cursor';
-    el.dataset.role = spec.role;
-    el.dataset.active = 'false';
-
-    if (spec.kind === 'type') {
-      const caret = document.createElement('span');
-      caret.className = 'swarm-cursor-caret';
-      el.appendChild(caret);
-    } else {
-      el.appendChild(createArrowSvg());
-    }
-
-    const pill = document.createElement('span');
-    pill.className = 'swarm-cursor-pill';
-    pill.textContent = `${spec.role} · ${spec.action}`;
-    el.appendChild(pill);
-    swarmLayer.appendChild(el);
-
-    const park = edgeParkPos(idx, window.innerWidth, window.innerHeight);
-    return {
-      ...spec,
-      idx,
-      el,
-      x: park.x,
-      y: park.y,
-      task: null, // { start, duration, delay, docLeft, docTop, width, height, kind }
-      busyUntil: 0,
-    };
-  });
-
-  // Animate each agent: either actively typing/aligning its assigned element, or exiting off screen edge
-  let swarmRaf = 0;
-  const animateAgents = (now) => {
-    swarmRaf = requestAnimationFrame(animateAgents);
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const scrollX = window.scrollX;
-    const scrollY = window.scrollY;
-
-    for (let i = 0; i < agents.length; i++) {
-      const a = agents[i];
-
-      if (a.task && now <= a.busyUntil) {
-        const tRaw = (now - (a.task.start + a.task.delay)) / a.task.duration;
-        const p = Math.max(0, Math.min(1, tRaw));
-        const vx = a.task.docLeft - scrollX;
-        const vy = a.task.docTop - scrollY;
-        const bw = a.task.width;
-        const bh = a.task.height;
-
-        let targetX;
-        let targetY;
-
-        if (a.task.kind === 'type') {
-          // Typing I-beam sweeps across lines of text smoothly
-          if (p < 0.45) {
-            const lp = p / 0.45;
-            targetX = vx + 10 + bw * 0.85 * lp;
-            targetY = vy + Math.min(20, bh * 0.28);
-          } else {
-            const lp = (p - 0.45) / 0.55;
-            targetX = vx + 10 + bw * 0.82 * lp;
-            targetY = vy + Math.min(bh - 14, bh * 0.68);
-          }
-        } else {
-          // Align pointer grabs element corner -> drags into exact alignment -> snaps bottom-right corner
-          if (p < 0.55) {
-            const ap = p / 0.55;
-            targetX = vx + bw * (0.12 + ap * 0.78);
-            targetY = vy + bh * (0.18 + ap * 0.32);
-          } else {
-            const ap = (p - 0.55) / 0.45;
-            targetX = vx + bw * (0.9 - ap * 0.04);
-            targetY = vy + bh * (0.5 + ap * 0.42);
-          }
-        }
-
-        a.el.dataset.active = 'true';
-        a.x += (targetX - a.x) * 0.22;
-        a.y += (targetY - a.y) * 0.22;
-      } else {
-        // Done with job -> fly straight off nearest screen edge and hide!
-        a.task = null;
-        const park = edgeParkPos(a.idx, w, h);
-        a.x += (park.x - a.x) * 0.14;
-        a.y += (park.y - a.y) * 0.14;
-
-        const offScreen = a.x < -30 || a.x > w + 10 || a.y < -25 || a.y > h + 10;
-        if (offScreen) {
-          a.el.dataset.active = 'false';
-        }
-      }
-
-      a.el.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0)`;
-    }
-  };
-  swarmRaf = requestAnimationFrame(animateAgents);
-
-  const pending = new Set();
-  const playing = new Map();
-  const activeFrames = new Map();
-  const maxFrames = compact ? 6 : 10;
-
-  // Pick a non-busy agent of matching kind (type vs align) so agents divide work cleanly!
-  const assignAgent = (kind, preferredRole, rect, delay, duration) => {
-    const now = performance.now();
-    const free = agents.filter((a) => now > a.busyUntil);
-    const poolToSearch = free.length > 0 ? free : agents;
-    const chosen =
-      poolToSearch.find((a) => a.role === preferredRole) ||
-      poolToSearch.find((a) => a.kind === kind) ||
-      poolToSearch[0];
-
-    if (!chosen) return chosen;
-
-    chosen.task = {
-      start: now,
-      delay,
-      duration,
-      docLeft: rect.left + window.scrollX,
-      docTop: rect.top + window.scrollY,
-      width: Math.max(48, rect.width),
-      height: Math.max(24, rect.height),
-      kind,
-    };
-    chosen.busyUntil = now + delay + duration + 160;
-    return chosen;
-  };
-
-  const buildElement = (target, rect, index = 0) => {
-    if (!pending.has(target)) return;
-    pending.delete(target);
-    target.removeAttribute('data-build-pending');
-
-    playing.get(target)?.cancel();
-    activeFrames.get(target)?.remove();
-
-    const { kind, preferredRole } = classifyElement(target);
-    const isPortrait = target.matches('.hero-portrait-entry');
-    const delay = isPortrait ? 60 : Math.min(index, 6) * (compact ? 70 : 105);
-    const duration = isPortrait ? 1350 : compact ? 1100 : 1480;
-
-    const assigned =
-      rect.width > 40 && rect.height > 16
-        ? assignAgent(kind, preferredRole, rect, delay, duration)
-        : null;
-    const role = assigned ? assigned.role : preferredRole;
-
-    const canDrawFrame =
-      rect.width > 48 &&
-      rect.height > 18 &&
-      layer.childElementCount < maxFrames;
-
-    const frame = canDrawFrame ? drawSelection(layer, rect, role, kind, delay, duration) : null;
-    if (frame) activeFrames.set(target, frame);
-
-    // Type elements reveal via horizontal line-writing wipe;
-    // Align elements visibly enter slightly offset & snap cleanly into exact final alignment!
-    const offsetSign = (index % 2 === 0 ? -1 : 1) * (compact ? 8 : 16);
-    const keyframes = isPortrait
-      ? [
-          { opacity: 0, transform: 'translate3d(14px, 14px, 0) scale(0.95)', offset: 0 },
-          { opacity: 0.9, transform: 'translate3d(4px, 4px, 0) scale(0.985)', offset: 0.6 },
-          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', offset: 0.9 },
-          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', offset: 1 },
-        ]
-      : kind === 'type'
-      ? [
-          { opacity: 0.04, clipPath: 'inset(-2px 100% -2px -2px)', transform: 'translate3d(0, 6px, 0)', offset: 0 },
-          { opacity: 0.6, clipPath: 'inset(-2px 52% -2px -2px)', transform: 'translate3d(0, 2px, 0)', offset: 0.42 },
-          { opacity: 1, clipPath: 'inset(-2px 0% -2px -2px)', transform: 'translate3d(0, 0, 0)', offset: 0.86 },
-          { opacity: 1, clipPath: 'inset(-2px 0% -2px -2px)', transform: 'translate3d(0, 0, 0)', offset: 1 },
-        ]
-      : [
-          { opacity: 0.06, transform: `translate3d(${offsetSign}px, 14px, 0) scale(0.95)`, offset: 0 },
-          { opacity: 0.78, transform: `translate3d(${offsetSign * 0.45}px, 6px, 0) scale(0.975)`, offset: 0.45 },
-          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', offset: 0.85 },
-          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', offset: 1 },
-        ];
-
-    const animation = target.animate(keyframes, {
-      duration,
-      delay,
-      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      fill: 'backwards',
-    });
-
-    playing.set(target, animation);
-    const cleanup = () => {
-      playing.delete(target);
-      if (frame) {
-        window.setTimeout(() => {
-          frame.remove();
-          if (activeFrames.get(target) === frame) activeFrames.delete(target);
-        }, 160);
-      }
-    };
-    animation.onfinish = cleanup;
-    animation.oncancel = cleanup;
-  };
-
-  // Bidirectional observer: rebuilds on scroll DOWN and on scroll UP
-  const observer = new IntersectionObserver(
-    (entries) => {
-      let idx = 0;
-      for (const entry of entries) {
-        const { target, isIntersecting, boundingClientRect } = entry;
-        if (isIntersecting) {
-          if (pending.has(target)) {
-            buildElement(target, boundingClientRect, idx++);
-          }
-        } else {
-          const farOutside =
-            boundingClientRect.bottom < -70 ||
-            boundingClientRect.top > window.innerHeight + 70;
-          if (farOutside && !target.contains(document.activeElement)) {
-            playing.get(target)?.cancel();
-            activeFrames.get(target)?.remove();
-            activeFrames.delete(target);
-            target.setAttribute('data-build-pending', '');
-            pending.add(target);
-          }
-        }
-      }
+  if (!length) return null;
+  const tail = document.createRange();
+  tail.setStart(spans[0].node, 0);
+  tail.setEndAfter(spans.at(-1).node);
+  highlight.add(tail);
+  const caret = document.createRange();
+  let index = 0;
+  return {
+    update(progress) {
+      const count = Math.floor(progress * length);
+      while (index + 1 < spans.length && count >= spans[index + 1].start) index++;
+      const { node, start } = spans[index];
+      if (!node.isConnected) return null;
+      caret.setStart(node, Math.min(node.length, count - start));
+      caret.collapse(true);
+      tail.setStart(caret.startContainer, caret.startOffset);
+      return caret.getBoundingClientRect();
     },
-    { threshold: 0.04, rootMargin: '0px 0px -20px 0px' }
-  );
-
-  const tracked = new Set();
-  const registerElement = (element) => {
-    if (tracked.has(element)) return;
-    tracked.add(element);
-    if (!element.contains(document.activeElement)) {
-      element.setAttribute('data-build-pending', '');
-      pending.add(element);
-    }
-    observer.observe(element);
+    finish() { highlight.delete(tail); }
   };
+}
 
-  root.querySelectorAll(BUILD_SELECTORS).forEach(registerElement);
+export function initScrollBuild(root) {
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!root || motion.matches || !window.IntersectionObserver) return () => {};
+  const compact = matchMedia('(pointer: coarse)').matches || innerWidth < 768;
+  const highlight = window.CSS?.highlights && window.Highlight ? new Highlight() : null;
+  if (highlight) CSS.highlights.set('zxam-unwritten', highlight);
+  const layer = document.createElement('div');
+  layer.className = 'build-swarm';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.append(layer);
+  const pending = new Set();
+  const seen = new WeakSet();
+  const queue = new Set();
+  const active = new Map();
+  let frame = 0;
 
-  const triggerVisibleNow = () => {
-    let idx = 0;
-    Array.from(pending).forEach((el) => {
+  function finish(el) {
+    pending.delete(el);
+    queue.delete(el);
+    el.removeAttribute('data-build-pending');
+    const job = active.get(el);
+    if (!job) return;
+    job.writer?.finish();
+    job.cursor.remove();
+    job.selection?.remove();
+    el.style.clipPath = job.clip;
+    el.style.translate = job.translate;
+    active.delete(el);
+  }
+
+  function start(el, now) {
+    const {kind, preferredRole} = classifyElement(el);
+    const writer = kind === 'type' ? textWriter(el, highlight) : null;
+    const media = preferredRole === 'MEDIA';
+    const cursor = document.createElement('div');
+    cursor.className = 'swarm-cursor';
+    cursor.dataset.role = preferredRole;
+    cursor.dataset.active = 'true';
+    const label = document.createElement('span');
+    label.className = 'swarm-cursor-pill';
+    label.textContent = writer ? 'TYPE' : media ? 'SELECT' : 'LAYOUT';
+    cursor.append(createArrowSvg(), label);
+    layer.append(cursor);
+    const selection = media ? document.createElement('div') : null;
+    if (selection) {
+      selection.className = 'desktop-selection';
+      layer.prepend(selection);
+    }
+    active.set(el, {cursor, writer, selection, now, clip: el.style.clipPath,
+      translate: el.style.translate, duration: writer ? Math.min(1600, 550 + el.textContent.length * 5) : 850});
+    el.removeAttribute('data-build-pending');
+  }
+
+  function tick(now) {
+    frame = 0;
+    for (const el of queue) {
+      if (active.size >= (compact ? 3 : 5)) break;
+      queue.delete(el);
+      start(el, now);
+    }
+    for (const [el, job] of active) {
+      const p = Math.min(1, (now - job.now) / job.duration);
       const rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.99 && rect.bottom > 1) {
-        buildElement(el, rect, idx++);
+      if (!el.isConnected || p >= 1 || rect.bottom < 0 || rect.top > innerHeight) {
+        finish(el);
+        continue;
       }
-    });
-  };
-  requestAnimationFrame(triggerVisibleNow);
-
-  let scrollSweepScheduled = false;
-  const onScrollSweep = () => {
-    if (scrollSweepScheduled) return;
-    scrollSweepScheduled = true;
-    requestAnimationFrame(() => {
-      scrollSweepScheduled = false;
-      triggerVisibleNow();
-    });
-  };
-  window.addEventListener('scroll', onScrollSweep, { passive: true });
-
-  const mutator = new MutationObserver((mutations) => {
-    for (const m of mutations) {
-      m.addedNodes.forEach((node) => {
-        if (!(node instanceof Element)) return;
-        if (node.matches(BUILD_SELECTORS)) registerElement(node);
-        node.querySelectorAll?.(BUILD_SELECTORS).forEach(registerElement);
-      });
+      let x, y;
+      if (job.writer) {
+        const caret = job.writer.update(p);
+        x = caret?.right ?? rect.left;
+        y = caret?.bottom ?? rect.top;
+      } else if (job.selection) {
+        const w = rect.width * p, h = rect.height * p;
+        el.style.clipPath = 'inset(0 ' + (1-p)*100 + '% ' + (1-p)*100 + '% 0)';
+        Object.assign(job.selection.style, {left: rect.left+'px', top: rect.top+'px', width:w+'px', height:h+'px'});
+        x = rect.left+w;
+        y = rect.top+h;
+      } else {
+        const offset = -Math.min(innerWidth * .52, 460) * (1-p)**3;
+        el.style.translate = offset+'px 0';
+        const moved = el.getBoundingClientRect();
+        x = moved.left + moved.width * .62;
+        y = moved.top + Math.min(32, moved.height*.3);
+      }
+      job.cursor.style.transform = 'translate3d('+x+'px,'+y+'px,0)';
     }
-    requestAnimationFrame(triggerVisibleNow);
+    if (active.size || queue.size) frame = requestAnimationFrame(tick);
+  }
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      observer.unobserve(entry.target);
+      if (pending.has(entry.target)) queue.add(entry.target);
+    }
+    if (!frame && queue.size) frame = requestAnimationFrame(tick);
   });
-  mutator.observe(root, { childList: true, subtree: true });
-
-  const revealFocused = (event) => {
-    const target = event.target.closest?.(BUILD_SELECTORS);
-    if (!target) return;
-    pending.delete(target);
-    target.removeAttribute('data-build-pending');
-    playing.get(target)?.finish();
-  };
-  root.addEventListener('focusin', revealFocused);
-
-  const dispose = () => {
-    cancelAnimationFrame(swarmRaf);
+  function register(el) {
+    if (seen.has(el)) return;
+    seen.add(el);
+    if (el.contains(document.activeElement)) return;
+    pending.add(el);
+    el.setAttribute('data-build-pending','');
+    observer.observe(el);
+  }
+  root.querySelectorAll(BUILD_SELECTORS).forEach(register);
+  const updates = new MutationObserver(records => {
+    for (const record of records) for (const node of record.addedNodes) {
+      if (!(node instanceof Element)) continue;
+      if (node.matches(BUILD_SELECTORS)) register(node);
+      node.querySelectorAll(BUILD_SELECTORS).forEach(register);
+    }
+  });
+  updates.observe(root,{childList:true,subtree:true});
+  function focus(event) {
+    for (let el=event.target; el && el!==root; el=el.parentElement) if (pending.has(el)) finish(el);
+  }
+  root.addEventListener('focusin',focus);
+  const touchHover = new IntersectionObserver(entries => {
+    for (const entry of entries) entry.target.toggleAttribute('data-scroll-hover',entry.isIntersecting);
+  },{rootMargin:'-26% 0px -27% 0px'});
+  if (compact) root.querySelectorAll('[data-project-media],#skills .group').forEach(el=>touchHover.observe(el));
+  function dispose() {
+    cancelAnimationFrame(frame);
     observer.disconnect();
-    mutator.disconnect();
-    window.removeEventListener('scroll', onScrollSweep);
-    root.removeEventListener('focusin', revealFocused);
-    pending.forEach((element) => element.removeAttribute('data-build-pending'));
-    pending.clear();
-    playing.forEach((animation) => animation.cancel());
-    playing.clear();
-    activeFrames.forEach((f) => f.remove());
-    activeFrames.clear();
+    updates.disconnect();
+    touchHover.disconnect();
+    root.querySelectorAll('[data-scroll-hover]').forEach(el=>el.removeAttribute('data-scroll-hover'));
+    pending.forEach(finish);
+    if (highlight) CSS.highlights.delete('zxam-unwritten');
     layer.remove();
-    swarmLayer.remove();
-    reducedMotion.removeEventListener('change', dispose);
-  };
-  reducedMotion.addEventListener('change', dispose);
-
+    root.removeEventListener('focusin',focus);
+    motion.removeEventListener('change',dispose);
+  }
+  motion.addEventListener('change',dispose);
   return dispose;
 }

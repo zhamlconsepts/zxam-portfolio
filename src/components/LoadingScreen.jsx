@@ -37,10 +37,16 @@ export default function LoadingScreen({ onLoadingComplete }) {
     document.documentElement.classList.add('portfolio-intro-active');
     const start = performance.now();
     let rafId = 0;
+    let previousSeed = -1;
 
     const tick = (now) => {
       const t = now - start;
       const frameSeed = Math.floor(t / 38);
+      if (frameSeed === previousSeed) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      previousSeed = frameSeed;
 
       if (t < 220) {
         // Stage 1a: Single luminous dot (.)
@@ -88,7 +94,7 @@ export default function LoadingScreen({ onLoadingComplete }) {
         setStage(locked >= to.length ? 'portfolio' : 'morph');
         setChars(nextChars);
         if (locked >= to.length - 1) setSubVisible(true);
-      } else if (t < 3300) {
+      } else if (t < 3700) {
         setStage('portfolio');
         setChars('PORTFOLIO'.split('').map((ch) => ({ ch, locked: true, active: false })));
         setSubVisible(true);
@@ -126,7 +132,10 @@ export default function LoadingScreen({ onLoadingComplete }) {
     <div className={`wordmark-intro ${phase === 'leaving' ? 'wordmark-intro--leaving' : ''}`}>
       <span className="sr-only" role="status">ZXAM portfolio</span>
 
-      <div className="wordmark-intro__stage" aria-hidden="true">
+      <div className={`intro-portrait ${subVisible ? 'intro-portrait--formed' : ''}`} aria-hidden="true">
+        {[0, 1, 2, 3].map(part => <span key={part} />)}
+      </div>
+      <div className={`wordmark-intro__stage ${subVisible ? 'wordmark-intro__stage--signed' : ''}`} aria-hidden="true">
         {(stage === 'dot' || stage === 'stem') ? (
           <div className={`wordmark-intro__spark ${stage === 'stem' ? 'wordmark-intro__spark--stem' : ''}`}>
             <span className="wordmark-intro__ring" />

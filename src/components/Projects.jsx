@@ -170,7 +170,7 @@ const Projects = ({ onSelectProject, lang, t }) => {
             return (
               <div
                 key={project.idx}
-                className="stagger-text grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center group select-none"
+                className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center group select-none"
               >
                 {/* Visual Image Spread (7 cols) */}
                 <div className={`lg:col-span-7 relative velocity-skew will-change-transform ${isReversed ? 'lg:order-2' : 'lg:order-1'}`}>
@@ -179,7 +179,7 @@ const Projects = ({ onSelectProject, lang, t }) => {
                       playClickSound();
                       onSelectProject(project);
                     }}
-                    className="relative block cursor-pointer overflow-hidden group/img aspect-[16/10]"
+                    data-build="media" data-project-media="" className="relative block cursor-pointer overflow-hidden group/img aspect-[16/10]"
                   >
                     <img
                       src={project.image}
@@ -204,7 +204,7 @@ const Projects = ({ onSelectProject, lang, t }) => {
                 </div>
 
                 {/* Typography & Editorial Metadata (5 cols) */}
-                <div className={`lg:col-span-5 flex flex-col justify-between ${isReversed ? 'lg:order-1' : 'lg:order-2'}`}>
+                <div data-build="grid" className={`lg:col-span-5 flex flex-col justify-between ${isReversed ? 'lg:order-1' : 'lg:order-2'}`}>
                   <div>
                     <div className="flex items-center gap-3 font-mono text-xs text-[#e60000] tracking-widest uppercase mb-3 font-bold">
                       <span>RELEASE ( {project.num} )</span>
@@ -285,3 +285,4 @@ const Projects = ({ onSelectProject, lang, t }) => {
 };
 
 export default Projects;
+

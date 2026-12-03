@@ -288,6 +288,17 @@
 }
 
 @media (max-width: 767px) {
+  .build-selection,
+  .build-corner,
+  .build-tag,
+  .build-progress,
+  .build-caret,
+  .swarm-cursor,
+  .swarm-cursor-pill {
+    box-shadow: none !important;
+    filter: none !important;
+  }
+
   .build-tag {
     font-size: 7.5px;
     padding: 1.5px 5px;
@@ -317,3 +328,8 @@
     opacity: 1 !important;
   }
 }
+::highlight(zxam-unwritten) { color: transparent; text-shadow: none; }
+.desktop-selection { position: fixed; box-sizing: border-box; border: 1px solid #69b0ff; background: rgb(37 128 240 / 20%); pointer-events: none; }
+[data-project-media][data-scroll-hover] img { filter: grayscale(0); scale: 1.05; }
+[data-project-media][data-scroll-hover] > .absolute.inset-0 { opacity: 1; }
+#skills [data-scroll-hover] h3 { color: #e60000; }

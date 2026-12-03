@@ -53,3 +53,13 @@ npm run build
 **Ablakimov Jamshid (zxam)**
 - GitHub: [@zhamlconsepts](https://github.com/zhamlconsepts)
 - Location: Guliston, Uzbekistan
+
+## Telegram orqali profil ulashish
+
+Vercel sozlamalarida server uchun TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID va TELEGRAM_WEBHOOK_SECRET kiriting. Oldin brauzerga chiqarilgan bot tokenini BotFather orqali almashtiring. Webhook siri uchun 32 tasodifiy harf va raqam ishlating. VITE_PORTFOLIO_BOT_USERNAME qiymatiga botning ochiq username’ini kiriting. Egasi bot bilan shaxsiy suhbatni ochib Start tugmasini bosadi.
+
+Deploy tugagach, server sirlarini o‘qiy oladigan terminalda quyidagi buyruqni o‘z domeningiz bilan bir marta bajaring. Bu botning joriy webhook manzilini yangilaydi.
+
+    node scripts/register-telegram.mjs https://YOUR-DOMAIN/api/telegram
+
+Aloqa bo‘limidagi havola botda profil yoki kontakt almashish tanlovini ochadi. Telefon raqamini egasiga uzatish uchun tashrifchi bot ichida alohida tasdiqlaydi. Lokal Vite server faqat interfeysni beradi, API uchun Vercel Functions ishlatiladi.

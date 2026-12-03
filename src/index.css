@@ -217,3 +217,24 @@ html.lenis, html.lenis body {
 }
 
 
+
+.vinyl-sleeve { width: 62px; height: 48px; position: relative; flex-shrink: 0; }
+.vinyl-disc, .vinyl-cover { position: absolute; height: 42px; width: 42px; top: 3px; left: 1px; }
+.vinyl-cover { display: grid; align-content: center; background: #df171e; color: #10080a; border: 1px solid #ff6468; font: 900 18px/.78 var(--font-editorial); letter-spacing: -.08em; text-align: left; padding: 4px; }
+.vinyl-disc { border-radius: 50%; border: 1px solid #888; background: radial-gradient(circle, white 0 3%, #bd1119 4% 23%, transparent 24%), repeating-radial-gradient(#333 0 1px,#141416 2px 3px); translate: 7px; transition: translate 260ms ease; }
+.vinyl-sleeve:is(:hover,:focus-visible,[aria-pressed=true]) .vinyl-disc { translate: 18px; }
+@media (prefers-reduced-motion: no-preference) {
+  .project-folio-open { transform-origin: 12% center; animation: folio-open 380ms cubic-bezier(.17,.8,.21,1) both; }
+  @keyframes folio-open { from { opacity: .2; transform: perspective(1200px) rotateY(-15deg) translateX(-14px); } to { opacity: 1; transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) { .vinyl-disc { transition: none; } }
+.folio-photo { position: relative; display: block; width: 100%; overflow: hidden; }
+.folio-photo img { transform-origin: var(--focus-x,50%) var(--focus-y,50%); transition: transform .35s ease; }
+.folio-photo[aria-pressed=true] img { transform: scale(1.65); }
+.folio-zoom-label { position: absolute; top: 12px; left: 12px; color: white; background: #08080ad9; padding: 6px 10px; }
+.folio-tiles { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4,1fr); grid-template-rows: repeat(3,1fr); pointer-events: none; }
+@media (prefers-reduced-motion:no-preference) {
+  .folio-tiles i { background: #101013; animation: folio-tile .32s ease-out both; }
+  @keyframes folio-tile { to { opacity: 0; transform: scale(.8); } }
+}
+@media (prefers-reduced-motion: reduce) { .folio-photo img { transition: none; } }

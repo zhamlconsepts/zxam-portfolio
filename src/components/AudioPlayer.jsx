@@ -422,16 +422,9 @@ const AudioPlayer = () => {
               
               {/* Row 1: Track Details & Live Audio Waves */}
               <div className="flex items-center gap-3 mb-3">
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all shrink-0 ${
-                    isPlaying
-                      ? 'border-[#e60000] bg-[#e60000]/15 text-[#e60000] shadow-[0_0_15px_rgba(230,0,0,0.3)]'
-                      : 'border-white/15 bg-white/5 text-zinc-400'
-                  }`}
-                >
-                  <Music className="w-5 h-5" />
-                </div>
-
+                <button type="button" className="vinyl-sleeve" aria-label={isPlaying ? 'Musiqani pauza qilish' : 'Musiqani ijro etish'} aria-pressed={isPlaying} onClick={togglePlay}>
+                  <span className="vinyl-disc" aria-hidden="true" /><span className="vinyl-cover" aria-hidden="true">ZX<br/>AM</span>
+                </button>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 mb-0.5">
                     <span className="text-[10px] text-[#e60000] font-bold uppercase tracking-wider">
